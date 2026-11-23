@@ -1,23 +1,44 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Day 1 placeholder: proves FXML loads and the toolkit starts.
-     The real form, its controller and styles arrive on Days 2-3. -->
+<!-- Login screen. Wordmark is text, not an image (no approved logo yet, P-03 pending).
+     No colour literal may appear in this file; every style comes from css/main.css. -->
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns="http://javafx.com/javafx"
-      xmlns:fx="http://javafx.com/fxml"
-      alignment="CENTER"
-      spacing="12.0">
-    <padding>
-        <Insets top="48.0" right="48.0" bottom="48.0" left="48.0"/>
-    </padding>
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="edu.sit.tutoring.ui.controller.LoginController">
 
-    <Label text="SIT · Peer Tutoring" style="-fx-font-size: 28px;"/>
-    <Label text="Student Peer Tutoring and Study Collaboration System"/>
-    <Label text="Day 1 skeleton — sign-in form is built on Day 2."/>
-    <Button text="Sign in" disable="true"/>
-</VBox>
+    <VBox styleClass="auth-card" spacing="8.0" maxWidth="380.0">
+        <Label styleClass="wordmark" text="SIT · Peer Tutoring"/>
+        <Label styleClass="auth-subtitle" wrapText="true"
+               text="Student Peer Tutoring and Study Collaboration System"/>
+
+        <Label styleClass="field-label" text="Username">
+            <VBox.margin>
+                <Insets top="16.0"/>
+            </VBox.margin>
+        </Label>
+        <TextField fx:id="usernameField" promptText="e.g. s1234567"/>
+
+        <Label styleClass="field-label" text="Password"/>
+        <PasswordField fx:id="passwordField" promptText="Your password"/>
+
+        <Label fx:id="errorLabel" styleClass="error-label" wrapText="true" visible="false"/>
+
+        <Button styleClass="button-primary" text="Sign in" maxWidth="Infinity"
+                defaultButton="true" onAction="#onSignIn"/>
+
+        <Button styleClass="link-button" text="Create an account" onAction="#onCreateAccount">
+            <VBox.margin>
+                <Insets top="8.0"/>
+            </VBox.margin>
+        </Button>
+    </VBox>
+</StackPane>

@@ -1,0 +1,121 @@
+/*
+ * Student Peer Tutoring — application stylesheet.
+ *
+ * EVERY colour in the application is declared here and referenced by token.
+ * No hex literal may appear in an FXML file or in Java (architecture rule 5).
+ *
+ * ============================== PROVISIONAL ==============================
+ * The seven tokens below are NOT approved institutional colours. The Nov 2025
+ * brand guide yielded only a DEPARTMENT palette, and four of the values used
+ * here also appear in it, so they may belong to one department and not to SIT
+ * as a whole. Status: P-01 / P-02 PENDING in docs/asset-inventory.md.
+ * When the institutional palette is confirmed at D18, only this block changes.
+ * ========================================================================
+ */
+
+.root {
+    /* --- tokens: provisional, see the banner above --- */
+    -sit-daintree: #02272F;    /* primary text, headers, sidebar */
+    -sit-orange: #FE5823;      /* the one primary action per screen, focus ring, errors */
+    -sit-halfbaked: #8AC4C7;   /* secondary accents, accepted status */
+    -sit-yellow: #EEBE41;      /* pending / warning status */
+    -sit-lightblue: #CFDFDC;   /* card borders, table stripes */
+    -sit-lightyellow: #EAE4D2; /* page background, empty states */
+    -sit-white: #FFFFFF;       /* surfaces */
+    -sit-grey-700: #4A5A5E;    /* secondary text, field labels */
+
+    -fx-font-family: "Poppins", "Segoe UI", sans-serif;
+    -fx-font-size: 14px;
+    -fx-background-color: -sit-lightyellow;
+}
+
+/* ---------- auth screens ---------- */
+
+.auth-card {
+    -fx-background-color: -sit-white;
+    -fx-background-radius: 8;
+    -fx-padding: 32;
+}
+
+.wordmark {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sit-daintree;
+}
+
+.auth-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sit-daintree;
+}
+
+.auth-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: -sit-grey-700;
+}
+
+.field-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -sit-grey-700;
+}
+
+.hint-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -sit-grey-700;
+}
+
+.error-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -sit-orange;
+}
+
+/* ---------- controls ---------- */
+
+.text-field,
+.password-field,
+.combo-box {
+    -fx-background-color: -sit-white;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-border-color: -sit-lightblue;
+    -fx-padding: 8 12 8 12;
+    -fx-text-fill: -sit-daintree;
+    -fx-prompt-text-fill: -sit-grey-700;
+}
+
+.text-field:focused,
+.password-field:focused,
+.combo-box:focused {
+    -fx-border-color: -sit-orange;
+}
+
+.button-primary {
+    -fx-background-color: -sit-orange;
+    -fx-background-radius: 6;
+    -fx-padding: 10 20 10 20;
+    -fx-text-fill: -sit-white;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.button-primary:hover {
+    -fx-background-color: derive(-sit-orange, -10%);
+}
+
+.button-primary:disabled {
+    -fx-opacity: 0.5;
+}
+
+.link-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-font-size: 12px;
+    -fx-text-fill: -sit-daintree;
+    -fx-underline: true;
+    -fx-cursor: hand;
+}
+
+.link-button:hover {
+    -fx-text-fill: -sit-orange;
+}

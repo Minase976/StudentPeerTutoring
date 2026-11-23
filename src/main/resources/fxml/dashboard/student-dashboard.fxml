@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Placeholder only. The dashboard shell (navigation bar, summary cards, my subjects,
+     shortcuts) is built on Day 17; the signed-in routing that reaches it lands on Day 6. -->
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml">
+
+    <VBox styleClass="auth-card" spacing="8.0" maxWidth="420.0">
+        <Label styleClass="wordmark" text="SIT · Peer Tutoring"/>
+        <Label styleClass="auth-title" text="Student dashboard"/>
+        <Label styleClass="auth-subtitle" wrapText="true"
+               text="Placeholder. Summary cards, my subjects and shortcuts are built on Day 17; role-based routing reaches this screen from Day 6."/>
+    </VBox>
+</StackPane>
