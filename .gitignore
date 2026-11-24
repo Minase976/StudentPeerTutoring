@@ -16,10 +16,9 @@ data/seed/*.csv
 
 # Local logs and scratch
 *.log
-docs/design/tmp/
 
-# Personal study notes: kept on disk, never part of the submitted repo
-docs/learning/
+# Documentation: written and kept on disk, deliberately not part of the repo
+docs/
 
 # OS noise
 .DS_Store
