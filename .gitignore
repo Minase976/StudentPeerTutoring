@@ -18,6 +18,9 @@ data/seed/*.csv
 *.log
 docs/design/tmp/
 
+# Personal study notes: kept on disk, never part of the submitted repo
+docs/learning/
+
 # OS noise
 .DS_Store
 Thumbs.db
