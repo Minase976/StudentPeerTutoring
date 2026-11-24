@@ -1,0 +1,121 @@
+package edu.sit.tutoring.service;
+
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+
+import edu.sit.tutoring.model.AvailabilitySlot;
+import edu.sit.tutoring.model.PeerMentor;
+
+/**
+ * The rules for a mentor's available times (FR-09).
+ *
+ * <p>The rule "no two of a mentor's slots may overlap" lives here rather than in
+ * {@code PeerMentor} because it needs the mentor's <em>other</em> slots: the model would
+ * have to search its own list, and {@code addAvailability} would then have two jobs
+ * (store the slot, enforce the policy). The date arithmetic itself stays in
+ * {@link AvailabilitySlot#overlaps(AvailabilitySlot)}, so the boundary behaviour is still
+ * unit-tested without a service.
+ *
+ * <p>Adjacent windows are allowed: 09:00–10:00 and 10:00–11:00 are two sittings, not a
+ * clash. {@code overlaps} uses half-open comparison, so this service only has to ask it.
+ *
+ * <p>No JavaFX and no file access here (architecture rule 2); persisting a slot is
+ * {@code DataManager}'s job on Day 5.
+ */
+public final class MentorService {
+
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+
+    /**
+     * Adds a weekly window to a mentor.
+     *
+     * @param mentor the owner; the slot must belong to this mentor's id
+     * @param slot   the window to add
+     * @throws IllegalArgumentException if the slot belongs to someone else, duplicates an
+     *                                  existing slot, or overlaps one — the message is
+     *                                  written for the user, because the editor shows it
+     */
+    public void addSlot(PeerMentor mentor, AvailabilitySlot slot) {
+        Objects.requireNonNull(mentor, "mentor");
+        Objects.requireNonNull(slot, "slot");
+
+        if (!slot.isOwnedBy(AvailabilitySlot.OWNER_USER, mentor.getId())) {
+            throw new IllegalArgumentException(
+                    "This window belongs to another owner (" + slot.getOwnerType()
+                            + ":" + slot.getOwnerId() + ").");
+        }
+
+        for (AvailabilitySlot existing : mentor.getAvailability()) {
+            // "Already there" is decided on the window, not on the id: a second slot with the
+            // same day and times is a duplicate even though its id is new, and "overlaps"
+            // would technically be true but reads worse in the editor.
+            if (sameWindow(existing, slot)) {
+                throw new IllegalArgumentException(
+                        "That window is already in your availability.");
+            }
+            if (existing.overlaps(slot)) {
+                throw new IllegalArgumentException(
+                        "This window overlaps " + describe(existing)
+                                + ". Adjust the times so the two do not share a minute.");
+            }
+        }
+
+        mentor.addAvailability(slot);
+    }
+
+    /**
+     * Removes a slot the mentor owns.
+     *
+     * @return true when the slot was there; false keeps the caller honest instead of
+     *         implying a removal that never happened
+     */
+    public boolean removeSlot(PeerMentor mentor, AvailabilitySlot slot) {
+        Objects.requireNonNull(mentor, "mentor");
+        Objects.requireNonNull(slot, "slot");
+        // PeerMentor.removeAvailability is void, so ask whether the slot is there first;
+        // otherwise a second remove would look like a successful one.
+        if (!mentor.getAvailability().contains(slot)) {
+            return false;
+        }
+        mentor.removeAvailability(slot);
+        return true;
+    }
+
+    /** A sorted copy: the UI shows Monday first regardless of the order slots were added. */
+    public List<AvailabilitySlot> listSlots(PeerMentor mentor) {
+        Objects.requireNonNull(mentor, "mentor");
+        List<AvailabilitySlot> sorted = new ArrayList<>(mentor.getAvailability());
+        sorted.sort(Comparator.comparing(AvailabilitySlot::getDay)
+                .thenComparing(AvailabilitySlot::getStart));
+        return List.copyOf(sorted);
+    }
+
+    /** Reads a window the way the user typed it: "Monday 09:00–10:00". */
+    public static String describe(AvailabilitySlot slot) {
+        Objects.requireNonNull(slot, "slot");
+        return titleCase(slot.getDay()) + " "
+                + slot.getStart().format(TIME) + "–" + slot.getEnd().format(TIME);
+    }
+
+    private static boolean sameWindow(AvailabilitySlot first, AvailabilitySlot second) {
+        return first.getDay() == second.getDay()
+                && first.getStart().equals(second.getStart())
+                && first.getEnd().equals(second.getEnd());
+    }
+
+    private static String titleCase(DayOfWeek day) {
+        String lower = day.name().toLowerCase();
+        return Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
+    }
+
+    /** Convenience for callers that already have the three fields, e.g. a form. */
+    public static AvailabilitySlot newSlot(String id, String mentorId,
+                                           DayOfWeek day, LocalTime start, LocalTime end) {
+        return new AvailabilitySlot(id, AvailabilitySlot.OWNER_USER, mentorId, day, start, end);
+    }
+}

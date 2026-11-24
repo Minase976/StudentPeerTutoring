@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Profile screen shell. Day 4 only gives the availability editor a home: the identity
+     block, contact form, subject picker and saving arrive on Day 8 (ProfileService).
+     The sidebar route that reaches this screen is also Day 8. No colour literals. -->
+
+<?import edu.sit.tutoring.ui.component.AvailabilityEditor?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml">
+
+    <VBox styleClass="auth-card" spacing="10.0" maxWidth="560.0">
+        <Label styleClass="wordmark" text="SIT · Peer Tutoring"/>
+        <Label styleClass="auth-title" text="My profile"/>
+        <Label styleClass="hint-label" wrapText="true"
+               text="Read-only identity block, contact details and mentor subjects are added on Day 8."/>
+
+        <Separator/>
+
+        <AvailabilityEditor fx:id="availabilityEditor"/>
+    </VBox>
+</StackPane>

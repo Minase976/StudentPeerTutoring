@@ -119,3 +119,45 @@
 .link-button:hover {
     -fx-text-fill: -sit-orange;
 }
+
+.button-secondary {
+    -fx-background-color: -sit-white;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-border-color: -sit-lightblue;
+    -fx-padding: 8 16 8 16;
+    -fx-text-fill: -sit-daintree;
+    -fx-cursor: hand;
+}
+
+.button-secondary:hover {
+    -fx-border-color: -sit-halfbaked;
+}
+
+/* ---------- profile / availability ---------- */
+
+.section-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sit-daintree;
+}
+
+.slot-list {
+    -fx-background-color: -sit-white;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-border-color: -sit-lightblue;
+}
+
+.slot-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -sit-daintree;
+    -fx-padding: 6 10 6 10;
+}
+
+.slot-list .list-cell:filled:selected {
+    -fx-background-color: -sit-lightyellow;
+    -fx-text-fill: -sit-daintree;
+}

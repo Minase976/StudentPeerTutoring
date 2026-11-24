@@ -24,6 +24,8 @@ public final class SceneNavigator {
     public static final String LOGIN = "/fxml/auth/login.fxml";
     public static final String REGISTER = "/fxml/auth/register.fxml";
     public static final String STUDENT_DASHBOARD = "/fxml/dashboard/student-dashboard.fxml";
+    /** Day 4 shell; the sidebar link that reaches it is added on Day 8. */
+    public static final String PROFILE = "/fxml/profile/profile.fxml";
 
     private static final double WIDTH = 900;
     private static final double HEIGHT = 600;
