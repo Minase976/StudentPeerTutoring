@@ -1,19 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Placeholder so role-based routing has somewhere to land (Day 6). The mentor shell —
-     incoming requests, my subjects, my availability — is built with the dashboards on Day 17. -->
+<!-- Peer mentor dashboard shell. Incoming requests, my subjects and my availability arrive
+     with the dashboards on Day 17; Day 7 gives the screen its role-filtered sidebar and its
+     banner slot. No colour literals and no logo image. -->
 
+<?import edu.sit.tutoring.ui.component.NotificationComponent?>
+<?import edu.sit.tutoring.ui.component.Sidebar?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane xmlns="http://javafx.com/javafx"
-           xmlns:fx="http://javafx.com/fxml">
+<HBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="edu.sit.tutoring.ui.controller.DashboardController">
 
-    <VBox styleClass="auth-card" spacing="8.0" maxWidth="420.0">
-        <Label styleClass="wordmark" text="SIT · Peer Tutoring"/>
-        <Label styleClass="auth-title" text="Peer mentor dashboard"/>
-        <Label styleClass="auth-subtitle" wrapText="true"
-               text="Placeholder. Incoming requests, your subjects and your availability arrive with the dashboards on Day 17; role-based routing reaches this screen from Day 6."/>
+    <Sidebar fx:id="sidebar"/>
+
+    <VBox styleClass="screen-content" spacing="12.0">
+        <HBox.hgrow>
+            <Priority fx:constant="ALWAYS"/>
+        </HBox.hgrow>
+
+        <NotificationComponent fx:id="notification"/>
+
+        <VBox styleClass="panel" spacing="8.0" maxWidth="480.0">
+            <Label styleClass="auth-title" text="Peer mentor dashboard"/>
+            <Label fx:id="greetingLabel" styleClass="auth-subtitle" wrapText="true"/>
+            <Label styleClass="auth-subtitle" wrapText="true"
+                   text="Placeholder. Incoming requests, your subjects and your availability arrive with the dashboards on Day 17."/>
+        </VBox>
     </VBox>
-</StackPane>
+</HBox>

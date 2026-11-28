@@ -9,6 +9,7 @@ import edu.sit.tutoring.model.PeerMentor;
 import edu.sit.tutoring.model.Student;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.UserRole;
+import edu.sit.tutoring.util.InputValidator;
 import edu.sit.tutoring.util.InvalidLoginException;
 import edu.sit.tutoring.util.PasswordUtil;
 
@@ -26,14 +27,12 @@ import edu.sit.tutoring.util.PasswordUtil;
  * "your change is in memory only" message, because the account really is usable until the
  * application closes.
  *
- * <p>Validation here is deliberately thin: presence, a minimum password length and a
- * duplicate check. Wording, field-by-field messages and form-level validation are Day 7's
- * {@code InputValidator}; duplicating that now would mean two places to change later.
+ * <p>Field rules and their wording belong to {@link InputValidator} (D7): this class asks it
+ * for the sentence and throws it, so a screen and a service can never disagree about what is
+ * wrong with the same text. The one rule kept here is the duplicate username, because
+ * answering it needs the store rather than the string.
  */
 public final class AuthService {
-
-    /** Matches the hint on the register form: "At least 8 characters". */
-    public static final int MIN_PASSWORD_LENGTH = 8;
 
     private final DataManager manager;
 
@@ -60,10 +59,10 @@ public final class AuthService {
                          UserRole role, String program, int yearOfStudy) {
         Objects.requireNonNull(role, "role");
 
-        String name = requireText(fullName, "Enter your full name.");
-        String account = requireText(username, "Choose a username.");
-        String address = requireText(email, "Enter your email address.");
-        requireUsablePassword(password);
+        String name = InputValidator.requireText(fullName, InputValidator.NAME_REQUIRED);
+        String account = InputValidator.requireUsername(username);
+        String address = InputValidator.requireEmail(email);
+        InputValidator.requirePassword(password);
 
         // Case-insensitive because the store's index is: "Amina" and "amina" are one account.
         if (manager.getData().findByUsername(account).isPresent()) {
@@ -78,8 +77,8 @@ public final class AuthService {
 
         User user = switch (role) {
             case STUDENT -> new Student(id, name, account, address, salt, hash, true, today,
-                    requireText(program, "Enter your programme."),
-                    requirePositiveYear(yearOfStudy),
+                    InputValidator.requireText(program, InputValidator.PROGRAM_REQUIRED),
+                    InputValidator.requireYear(yearOfStudy),
                     List.of(), List.of());
             case PEER_MENTOR -> new PeerMentor(id, name, account, address, salt, hash, true,
                     today, List.of(), null);
@@ -132,31 +131,11 @@ public final class AuthService {
         if (!PasswordUtil.verify(currentPassword, user.getPasswordSalt(), user.getPasswordHash())) {
             throw new InvalidLoginException("Your current password is not correct.");
         }
-        requireUsablePassword(newPassword);
+        InputValidator.requirePassword(newPassword);
 
         String salt = PasswordUtil.newSaltBase64();
         user.changePassword(salt, PasswordUtil.hash(newPassword, salt));
         manager.saveUsers();
     }
 
-    private static void requireUsablePassword(char[] password) {
-        if (password == null || password.length < MIN_PASSWORD_LENGTH) {
-            throw new IllegalArgumentException(
-                    "Use at least " + MIN_PASSWORD_LENGTH + " characters for your password.");
-        }
-    }
-
-    private static String requireText(String value, String message) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(message);
-        }
-        return value.trim();
-    }
-
-    private static int requirePositiveYear(int yearOfStudy) {
-        if (yearOfStudy <= 0) {
-            throw new IllegalArgumentException("Enter your year of study as a number, e.g. 2.");
-        }
-        return yearOfStudy;
-    }
 }

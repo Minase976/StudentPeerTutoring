@@ -161,3 +161,91 @@
     -fx-background-color: -sit-lightyellow;
     -fx-text-fill: -sit-daintree;
 }
+
+/* ---------- shell: sidebar and content ---------- */
+
+.sidebar {
+    -fx-background-color: -sit-daintree;
+    -fx-min-width: 220;
+    -fx-pref-width: 220;
+    -fx-padding: 20 12 16 12;
+    -fx-spacing: 16;
+}
+
+.sidebar-wordmark {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sit-lightyellow;
+    -fx-padding: 0 0 0 8;
+}
+
+.sidebar-items {
+    -fx-spacing: 2;
+}
+
+.sidebar-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-border-width: 0 0 0 4;
+    -fx-border-color: transparent;
+    -fx-padding: 10 12 10 12;
+    -fx-text-fill: -sit-white;
+    -fx-cursor: hand;
+}
+
+.sidebar-button:hover {
+    -fx-background-color: derive(-sit-daintree, 25%);
+}
+
+/* The 4 px orange bar that marks the screen you are already looking at (blueprint 5). */
+.sidebar-button-active {
+    -fx-border-color: -sit-orange;
+}
+
+.sidebar-button:disabled {
+    -fx-opacity: 0.45;
+}
+
+.screen-content {
+    -fx-background-color: -sit-lightyellow;
+    -fx-padding: 24;
+}
+
+.panel {
+    -fx-background-color: -sit-white;
+    -fx-background-radius: 8;
+    -fx-padding: 24;
+}
+
+/* ---------- notification banner ---------- */
+
+.notification {
+    -fx-padding: 10 14 10 14;
+    -fx-background-radius: 6;
+}
+
+.notification-success {
+    -fx-background-color: -sit-halfbaked;
+}
+
+.notification-error {
+    -fx-background-color: -sit-orange;
+}
+
+.notification-message {
+    -fx-font-size: 12px;
+    -fx-text-fill: -sit-daintree;
+}
+
+.notification-error .notification-message {
+    -fx-text-fill: -sit-white;
+}
+
+.notification-dismiss {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-text-fill: -sit-daintree;
+    -fx-underline: true;
+    -fx-cursor: hand;
+}

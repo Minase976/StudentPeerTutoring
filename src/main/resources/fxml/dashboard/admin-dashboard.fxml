@@ -1,19 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Placeholder so role-based routing has somewhere to land (Day 6). The three admin tabs —
-     users, subjects, spaces — are built on Day 9, which replaces this file. -->
+<!-- Administrator dashboard shell. The three admin tabs — users, subjects, spaces — are built
+     on Day 9, which replaces the panel below; Day 7 gives the screen the administrator
+     sidebar and the banner slot. No colour literals and no logo image. -->
 
+<?import edu.sit.tutoring.ui.component.NotificationComponent?>
+<?import edu.sit.tutoring.ui.component.Sidebar?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane xmlns="http://javafx.com/javafx"
-           xmlns:fx="http://javafx.com/fxml">
+<HBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="edu.sit.tutoring.ui.controller.DashboardController">
 
-    <VBox styleClass="auth-card" spacing="8.0" maxWidth="420.0">
-        <Label styleClass="wordmark" text="SIT · Peer Tutoring"/>
-        <Label styleClass="auth-title" text="Administrator dashboard"/>
-        <Label styleClass="auth-subtitle" wrapText="true"
-               text="Placeholder. User, subject and space management arrive on Day 9; role-based routing reaches this screen from Day 6."/>
+    <Sidebar fx:id="sidebar"/>
+
+    <VBox styleClass="screen-content" spacing="12.0">
+        <HBox.hgrow>
+            <Priority fx:constant="ALWAYS"/>
+        </HBox.hgrow>
+
+        <NotificationComponent fx:id="notification"/>
+
+        <VBox styleClass="panel" spacing="8.0" maxWidth="480.0">
+            <Label styleClass="auth-title" text="Administrator dashboard"/>
+            <Label fx:id="greetingLabel" styleClass="auth-subtitle" wrapText="true"/>
+            <Label styleClass="auth-subtitle" wrapText="true"
+                   text="Placeholder. User, subject and space management arrive on Day 9."/>
+        </VBox>
     </VBox>
-</StackPane>
+</HBox>

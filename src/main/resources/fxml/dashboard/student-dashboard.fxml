@@ -1,19 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Placeholder only. The dashboard shell (navigation bar, summary cards, my subjects,
-     shortcuts) is built on Day 17; the signed-in routing that reaches it lands on Day 6. -->
+<!-- Student dashboard shell. Summary cards, my subjects and shortcuts arrive on Day 17;
+     Day 7 gives the screen its role-filtered sidebar and its banner slot. No colour
+     literals and no logo image. -->
 
+<?import edu.sit.tutoring.ui.component.NotificationComponent?>
+<?import edu.sit.tutoring.ui.component.Sidebar?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane xmlns="http://javafx.com/javafx"
-           xmlns:fx="http://javafx.com/fxml">
+<HBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="edu.sit.tutoring.ui.controller.DashboardController">
 
-    <VBox styleClass="auth-card" spacing="8.0" maxWidth="420.0">
-        <Label styleClass="wordmark" text="SIT · Peer Tutoring"/>
-        <Label styleClass="auth-title" text="Student dashboard"/>
-        <Label styleClass="auth-subtitle" wrapText="true"
-               text="Placeholder. Summary cards, my subjects and shortcuts are built on Day 17; role-based routing reaches this screen from Day 6."/>
+    <Sidebar fx:id="sidebar"/>
+
+    <VBox styleClass="screen-content" spacing="12.0">
+        <HBox.hgrow>
+            <Priority fx:constant="ALWAYS"/>
+        </HBox.hgrow>
+
+        <NotificationComponent fx:id="notification"/>
+
+        <VBox styleClass="panel" spacing="8.0" maxWidth="480.0">
+            <Label styleClass="auth-title" text="Student dashboard"/>
+            <Label fx:id="greetingLabel" styleClass="auth-subtitle" wrapText="true"/>
+            <Label styleClass="auth-subtitle" wrapText="true"
+                   text="Placeholder. Summary cards, my subjects and shortcuts are built on Day 17."/>
+        </VBox>
     </VBox>
-</StackPane>
+</HBox>

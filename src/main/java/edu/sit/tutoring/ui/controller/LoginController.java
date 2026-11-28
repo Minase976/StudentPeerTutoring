@@ -5,6 +5,7 @@ import java.util.Arrays;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.service.AuthService;
 import edu.sit.tutoring.ui.SceneNavigator;
+import edu.sit.tutoring.util.InputValidator;
 import edu.sit.tutoring.util.InvalidLoginException;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
@@ -31,6 +32,17 @@ public final class LoginController {
 
     @FXML
     private void onSignIn() {
+        // An empty form is a form problem, so it gets the validator's sentence; the neutral
+        // login message is reserved for an actual attempt, where it must not say which half
+        // was wrong.
+        if (InputValidator.textProblem(usernameField.getText(),
+                InputValidator.CREDENTIALS_REQUIRED) != null
+                || passwordField.getText().isEmpty()) {
+            showError(InputValidator.CREDENTIALS_REQUIRED);
+            passwordField.requestFocus();
+            return;
+        }
+
         // The field hands over a String, which cannot be wiped; the copy the service uses is
         // a char[] so this method can at least clear that one.
         char[] password = passwordField.getText().toCharArray();
@@ -40,6 +52,9 @@ public final class LoginController {
             // Clearing on success too: the form is rebuilt on every visit, but the stage keeps
             // the old root alive until it is replaced, and a password should not sit in it.
             passwordField.clear();
+            // The session starts only after the password has been verified; the guard in
+            // SceneNavigator reads it for every screen from here on.
+            navigator.getSession().start(user);
             navigator.goToDashboard(user.getRole());
         } catch (InvalidLoginException failure) {
             // Every cause carries the same message, so the banner cannot tell an attacker
