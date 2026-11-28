@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import edu.sit.tutoring.model.Reservation;
 import edu.sit.tutoring.model.StudySpace;
@@ -37,8 +38,15 @@ public final class AppData {
     /** Usernames are matched case-insensitively, so the key is lower-cased. */
     private final Map<String, User> usersByUsername = new HashMap<>();
 
-    /** Highest number issued per id prefix; persisted on Day 5 so ids survive a restart. */
+    /**
+     * Highest number issued per id prefix. Not a seventh file: {@code DataManager} reads the
+     * ids back from the CSV on load and calls {@link #observeId(String, int)} for each, so
+     * numbering continues where the file stopped instead of colliding with an existing row.
+     */
     private final Map<String, Integer> counters = new HashMap<>();
+
+    /** Space ids are short by design: {@code SP-001}, not {@code SP-0001}. */
+    private static final Set<String> THREE_DIGIT_PREFIXES = Set.of("SP");
 
     public List<User> getUsers() {
         return Collections.unmodifiableList(users);
@@ -83,6 +91,21 @@ public final class AppData {
         return Optional.ofNullable(usersByUsername.get(normalise(username)));
     }
 
+    /**
+     * Empties the store so a reload starts from what is on disk. The counters go too, since
+     * they are derived from the data: clearing them and re-observing the loaded ids is what
+     * keeps a second {@code loadAll()} from doubling every list.
+     */
+    public void clear() {
+        users.clear();
+        subjects.clear();
+        spaces.clear();
+        requests.clear();
+        reservations.clear();
+        usersByUsername.clear();
+        counters.clear();
+    }
+
     public void addSubject(Subject subject) {
         subjects.add(Objects.requireNonNull(subject, "subject"));
     }
@@ -111,13 +134,18 @@ public final class AppData {
     }
 
     /**
-     * Issues the next id for a prefix, e.g. {@code nextId("SLT")} → {@code SLT-0001}.
+     * Issues the next id for a prefix, e.g. {@code nextId("SL")} → {@code SL-0001}.
      * Numbers are padded so that a text sort and a numeric sort agree in the CSV.
+     *
+     * <p>{@code SP-001} is three digits (blueprint 4.3) while every other prefix uses four,
+     * so the width is per prefix rather than one global format.
      */
     public String nextId(String prefix) {
         String key = requirePrefix(prefix);
         int next = counters.merge(key, 1, Integer::sum);
-        return String.format("%s-%04d", key, next);
+        return THREE_DIGIT_PREFIXES.contains(key)
+                ? String.format("%s-%03d", key, next)
+                : String.format("%s-%04d", key, next);
     }
 
     /** Records a counter observed in a loaded file, so new ids cannot collide with it. */
