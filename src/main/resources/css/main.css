@@ -259,3 +259,54 @@
     -fx-underline: true;
     -fx-cursor: hand;
 }
+
+/* ---------- tables and tabs ---------- */
+
+.table-view {
+    -fx-background-color: -sit-white;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-border-color: -sit-lightblue;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: -sit-lightyellow;
+}
+
+.table-view .column-header .label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -sit-daintree;
+}
+
+.table-row-cell {
+    -fx-background-color: -sit-white;
+    -fx-text-fill: -sit-daintree;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: derive(-sit-lightblue, 65%);
+}
+
+.table-row-cell:selected {
+    -fx-background-color: -sit-lightblue;
+    -fx-text-fill: -sit-daintree;
+}
+
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.tab-pane .tab {
+    -fx-background-color: -sit-white;
+    -fx-padding: 6 16 6 16;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: -sit-lightyellow;
+}
+
+.tab-pane .tab .tab-label {
+    -fx-text-fill: -sit-daintree;
+    -fx-font-size: 12px;
+}

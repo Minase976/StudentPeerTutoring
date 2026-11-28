@@ -112,6 +112,15 @@ public final class AuthService {
         if (!PasswordUtil.verify(password, user.getPasswordSalt(), user.getPasswordHash())) {
             throw new InvalidLoginException();
         }
+
+        // Checked after the password, not before: asking "is this account deactivated?"
+        // first would tell an attacker that the username exists without a password. Since
+        // Day 9 a deactivated account gets its own message (FR-03) — it is not a guess that
+        // failed, it is an account an administrator switched off.
+        if (!user.isActive()) {
+            throw new InvalidLoginException(
+                    "That account has been deactivated. Ask an administrator to reactivate it.");
+        }
         return user;
     }
 

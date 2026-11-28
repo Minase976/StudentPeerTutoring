@@ -110,8 +110,31 @@ public final class AppData {
         subjects.add(Objects.requireNonNull(subject, "subject"));
     }
 
+    /**
+     * Swaps one catalogue row for another, in place.
+     *
+     * <p>Subjects are immutable, so a rename is a replacement rather than a setter; keeping
+     * the position means the list a screen is showing does not reorder under the user.
+     */
+    public void replaceSubject(Subject existing, Subject replacement) {
+        int index = subjects.indexOf(existing);
+        if (index < 0) {
+            throw new IllegalArgumentException("That subject is no longer in the catalogue.");
+        }
+        subjects.set(index, Objects.requireNonNull(replacement, "replacement"));
+    }
+
     public void addSpace(StudySpace space) {
         spaces.add(Objects.requireNonNull(space, "space"));
+    }
+
+    /**
+     * Removes a space from the store. The caller is responsible for checking that nothing
+     * still refers to it — that rule needs the reservations, which live beside this list and
+     * not inside it.
+     */
+    public boolean removeSpace(StudySpace space) {
+        return spaces.remove(space);
     }
 
     public void addRequest(TutoringRequest request) {

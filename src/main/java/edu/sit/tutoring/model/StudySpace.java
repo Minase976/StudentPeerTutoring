@@ -18,10 +18,14 @@ import edu.sit.tutoring.model.enums.SpaceType;
 public final class StudySpace {
 
     private final String id;
-    private final String name;
-    private final String location;
-    private final int capacity;
-    private final SpaceType type;
+    /*
+     * Everything except the id may be corrected by an administrator (FR-13): a room is
+     * renamed, moved or refitted, and the reservations still point at the same id.
+     */
+    private String name;
+    private String location;
+    private int capacity;
+    private SpaceType type;
     private final List<AvailabilitySlot> slots = new ArrayList<>();
 
     private boolean active;
@@ -70,6 +74,22 @@ public final class StudySpace {
 
     public boolean isActive() {
         return active;
+    }
+
+    /**
+     * Replaces the details an administrator may change (FR-13).
+     *
+     * <p>Not individual setters: the four fields belong together, and a half-updated room
+     * (new name, old capacity) is the state a screen would show after a failed save.
+     *
+     * @throws IllegalArgumentException if a name or location is blank, or capacity is not
+     *                                  positive — the admin rule of two seats is the service's
+     */
+    public void updateDetails(String newName, String newLocation, int newCapacity, SpaceType newType) {
+        this.name = ModelChecks.requireText(newName, "name");
+        this.location = ModelChecks.requireText(newLocation, "location");
+        this.capacity = ModelChecks.requirePositive(newCapacity, "capacity");
+        this.type = Objects.requireNonNull(newType, "type");
     }
 
     public void setActive(boolean active) {

@@ -1,5 +1,8 @@
 package edu.sit.tutoring.util;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -46,6 +49,10 @@ public final class InputValidator {
     public static final String PASSWORD_TOO_SHORT =
             "Use at least " + MIN_PASSWORD_LENGTH + " characters for your password.";
     public static final String PASSWORD_MISMATCH = "The two passwords do not match.";
+    public static final String TIME_INVALID = "Enter a time as HH:mm, e.g. 09:00.";
+    public static final String DATE_REQUIRED = "Choose a first and last date for the range.";
+    public static final String SEATS_INVALID =
+            "Enter the number of seats as a whole number, e.g. 4.";
 
     private InputValidator() {
     }
@@ -93,6 +100,52 @@ public final class InputValidator {
             return PASSWORD_REQUIRED;
         }
         return password.length < MIN_PASSWORD_LENGTH ? PASSWORD_TOO_SHORT : null;
+    }
+
+    /** @return the sentence to show, or {@code null} when the text is an HH:mm time */
+    public static String timeProblem(String text) {
+        if (text == null || text.isBlank()) {
+            return TIME_INVALID;
+        }
+        try {
+            LocalTime.parse(text.trim());
+            return null;
+        } catch (DateTimeParseException notATime) {
+            return TIME_INVALID;
+        }
+    }
+
+    /** @return the sentence to show, or {@code null} when a date was chosen */
+    public static String dateProblem(LocalDate date) {
+        return date == null ? DATE_REQUIRED : null;
+    }
+
+    public static LocalTime requireTime(String text) {
+        String problem = timeProblem(text);
+        if (problem != null) {
+            throw new IllegalArgumentException(problem);
+        }
+        return LocalTime.parse(text.trim());
+    }
+
+    public static LocalDate requireDate(LocalDate date) {
+        String problem = dateProblem(date);
+        if (problem != null) {
+            throw new IllegalArgumentException(problem);
+        }
+        return date;
+    }
+
+    /** For seat counts and other small numbers a form collects as text. */
+    public static int requireNumber(String text) {
+        if (text == null || text.isBlank()) {
+            throw new IllegalArgumentException(SEATS_INVALID);
+        }
+        try {
+            return Integer.parseInt(text.trim());
+        } catch (NumberFormatException notANumber) {
+            throw new IllegalArgumentException(SEATS_INVALID);
+        }
     }
 
     public static String confirmationProblem(char[] password, char[] confirmation) {
