@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Placeholder so role-based routing has somewhere to land (Day 6). The mentor shell —
+     incoming requests, my subjects, my availability — is built with the dashboards on Day 17. -->
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml">
+
+    <VBox styleClass="auth-card" spacing="8.0" maxWidth="420.0">
+        <Label styleClass="wordmark" text="SIT · Peer Tutoring"/>
+        <Label styleClass="auth-title" text="Peer mentor dashboard"/>
+        <Label styleClass="auth-subtitle" wrapText="true"
+               text="Placeholder. Incoming requests, your subjects and your availability arrive with the dashboards on Day 17; role-based routing reaches this screen from Day 6."/>
+    </VBox>
+</StackPane>

@@ -105,8 +105,13 @@ public final class DataManager {
     private final DataPaths paths;
     private final AppData data = new AppData();
 
-    /** Package-private on purpose: only the singleton exists in the application. */
-    DataManager(DataPaths paths) {
+    /**
+     * The application uses the singleton, but a test or a service test needs its own store
+     * over a scratch folder in {@code target/test-data/} (AGENTS.md). Keeping the store
+     * injectable is what makes "register writes a CSV row" testable without touching the
+     * real {@code data/} folder.
+     */
+    public DataManager(DataPaths paths) {
         this.paths = Objects.requireNonNull(paths, "paths");
     }
 

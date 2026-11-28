@@ -23,8 +23,15 @@ public abstract class User {
     private final String fullName;
     private final String username;
     private final String email;
-    private final String passwordSalt;
-    private final String passwordHash;
+    /*
+     * The only two fields that change after construction. Everything else is identity and
+     * must stay fixed, but a password is meant to be replaced — and it has to be replaced
+     * *on this object*, because a session or a screen already holds a reference to it. A
+     * new object in the store would leave the old one live, and the next save would put the
+     * old hash back.
+     */
+    private String passwordSalt;
+    private String passwordHash;
     private final UserRole role;
     private final LocalDate createdAt;
 
@@ -96,6 +103,21 @@ public abstract class User {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    /**
+     * Replaces this account's stored credentials.
+     *
+     * <p>Called by {@code AuthService} after it has checked the old password and derived the
+     * new pair; it is not a setter for callers to reach for, which is why it takes both
+     * values and validates them together. Neither value may be blank: a user with an empty
+     * hash could never sign in, and would look like a corrupt row in the file.
+     *
+     * @throws IllegalArgumentException if either value is null or blank
+     */
+    public void changePassword(String newSalt, String newHash) {
+        this.passwordSalt = ModelChecks.requireText(newSalt, "passwordSalt");
+        this.passwordHash = ModelChecks.requireText(newHash, "passwordHash");
     }
 
     /**

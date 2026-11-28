@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.Objects;
 
+import edu.sit.tutoring.model.enums.UserRole;
 import edu.sit.tutoring.ui.theme.ThemeManager;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -24,6 +25,9 @@ public final class SceneNavigator {
     public static final String LOGIN = "/fxml/auth/login.fxml";
     public static final String REGISTER = "/fxml/auth/register.fxml";
     public static final String STUDENT_DASHBOARD = "/fxml/dashboard/student-dashboard.fxml";
+    /** Placeholders until the mentor shell (D17) and the admin tabs (D9) are built. */
+    public static final String MENTOR_DASHBOARD = "/fxml/dashboard/mentor-dashboard.fxml";
+    public static final String ADMIN_DASHBOARD = "/fxml/dashboard/admin-dashboard.fxml";
     /** Day 4 shell; the sidebar link that reaches it is added on Day 8. */
     public static final String PROFILE = "/fxml/profile/profile.fxml";
 
@@ -60,6 +64,23 @@ public final class SceneNavigator {
         stage.setTitle(title);
         if (!stage.isShowing()) {
             stage.show();
+        }
+    }
+
+    /**
+     * Sends a signed-in account to the screen its role owns (FR-02).
+     *
+     * <p>The routing lives here, not in the login controller, for the same reason FXML
+     * loading does: one place decides what a role may see, so a new entry point cannot
+     * invent its own mapping. Day 7 adds the guard that makes the reverse direction true —
+     * a role cannot open a route it does not own.
+     */
+    public void goToDashboard(UserRole role) {
+        Objects.requireNonNull(role, "role");
+        switch (role) {
+            case STUDENT -> goTo(STUDENT_DASHBOARD, "Student dashboard");
+            case PEER_MENTOR -> goTo(MENTOR_DASHBOARD, "Peer mentor dashboard");
+            case ADMINISTRATOR -> goTo(ADMIN_DASHBOARD, "Administrator dashboard");
         }
     }
 
