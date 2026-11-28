@@ -218,6 +218,16 @@
     -fx-padding: 24;
 }
 
+/* ScrollPane adds a chrome-coloured viewport by default; the panel is the surface here. */
+.plain-scroll {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.plain-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
 /* ---------- notification banner ---------- */
 
 .notification {

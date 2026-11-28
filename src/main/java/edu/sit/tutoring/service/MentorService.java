@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
+import edu.sit.tutoring.data.DataManager;
 import edu.sit.tutoring.model.AvailabilitySlot;
 import edu.sit.tutoring.model.PeerMentor;
 
@@ -24,12 +25,24 @@ import edu.sit.tutoring.model.PeerMentor;
  * <p>Adjacent windows are allowed: 09:00–10:00 and 10:00–11:00 are two sittings, not a
  * clash. {@code overlaps} uses half-open comparison, so this service only has to ask it.
  *
- * <p>No JavaFX and no file access here (architecture rule 2); persisting a slot is
- * {@code DataManager}'s job on Day 5.
+ * <p>No JavaFX and no file access here (architecture rule 2): a slot is saved by asking
+ * {@link DataManager}, which owns the CSV. Since Day 8 every change is written before the
+ * method returns, so the list on screen is the list on disk.
  */
 public final class MentorService {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+
+    private final DataManager manager;
+
+    public MentorService() {
+        this(DataManager.getInstance());
+    }
+
+    /** Lets the profile tests point the service at a scratch folder. */
+    public MentorService(DataManager manager) {
+        this.manager = Objects.requireNonNull(manager, "manager");
+    }
 
     /**
      * Adds a weekly window to a mentor.
@@ -66,6 +79,21 @@ public final class MentorService {
         }
 
         mentor.addAvailability(slot);
+        manager.saveAvailability();
+    }
+
+    /**
+     * Adds a window from the three values a form collects, giving it the next slot id.
+     *
+     * <p>The screen must not ask {@link DataManager} for an id itself (architecture rule 1),
+     * so the service is where an id is issued and used.
+     */
+    public AvailabilitySlot addSlot(PeerMentor mentor, DayOfWeek day, LocalTime start, LocalTime end) {
+        Objects.requireNonNull(mentor, "mentor");
+        AvailabilitySlot slot = newSlot(manager.nextId(DataManager.ID_SLOT),
+                mentor.getId(), day, start, end);
+        addSlot(mentor, slot);
+        return slot;
     }
 
     /**
@@ -83,6 +111,7 @@ public final class MentorService {
             return false;
         }
         mentor.removeAvailability(slot);
+        manager.saveAvailability();
         return true;
     }
 

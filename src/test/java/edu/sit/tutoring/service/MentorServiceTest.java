@@ -5,13 +5,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Comparator;
 import java.util.List;
 
+import edu.sit.tutoring.data.DataManager;
+import edu.sit.tutoring.data.DataPaths;
 import edu.sit.tutoring.model.AvailabilitySlot;
 import edu.sit.tutoring.model.PeerMentor;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -24,8 +32,27 @@ import org.junit.jupiter.api.Test;
 class MentorServiceTest {
 
     private static final String MENTOR_ID = "USR-0002";
+    private static final Path ROOT = Path.of("target", "test-data", "MentorServiceTest");
 
-    private final MentorService service = new MentorService();
+    /**
+     * Points the service at a scratch folder: since Day 8 every add and remove saves the
+     * availability file, and a test must never write the project's own {@code data/} folder.
+     */
+    private DataManager manager;
+    private MentorService service;
+
+    @BeforeEach
+    void freshStore() throws IOException {
+        deleteQuietly(ROOT);
+        manager = new DataManager(new DataPaths(ROOT));
+        manager.loadAll();
+        service = new MentorService(manager);
+    }
+
+    @AfterEach
+    void cleanUp() throws IOException {
+        deleteQuietly(ROOT);
+    }
 
     private static PeerMentor mentor() {
         return new PeerMentor(MENTOR_ID, "Amina Yusuf", "amina", "amina@student.sit.edu",
@@ -146,5 +173,32 @@ class MentorServiceTest {
         assertEquals(List.of(DayOfWeek.MONDAY, DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
                 service.listSlots(mentor).stream().map(AvailabilitySlot::getDay).toList());
         assertEquals(LocalTime.of(9, 0), service.listSlots(mentor).get(0).getStart());
+    }
+
+    @Test
+    void everyChangeIsWrittenToTheAvailabilityFile() throws IOException {
+        PeerMentor mentor = mentor();
+        // The writer saves the slots of the users in the store, so the owner has to be one.
+        manager.getData().addUser(mentor);
+        AvailabilitySlot slot = service.addSlot(mentor, DayOfWeek.THURSDAY,
+                LocalTime.parse("13:00"), LocalTime.parse("14:00"));
+
+        String saved = Files.readString(new DataPaths(ROOT).availabilityFile());
+        assertTrue(saved.contains(slot.getId()), "the new slot should be on disk: " + saved);
+        assertTrue(saved.contains("THURSDAY"), saved);
+
+        assertTrue(service.removeSlot(mentor, slot));
+        assertFalse(Files.readString(new DataPaths(ROOT).availabilityFile()).contains(slot.getId()));
+    }
+
+    private static void deleteQuietly(Path folder) throws IOException {
+        if (Files.notExists(folder)) {
+            return;
+        }
+        try (var entries = Files.walk(folder)) {
+            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(entry);
+            }
+        }
     }
 }

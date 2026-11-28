@@ -20,15 +20,18 @@ import edu.sit.tutoring.model.enums.UserRole;
 public abstract class User {
 
     private final String id;
-    private final String fullName;
-    private final String username;
-    private final String email;
     /*
-     * The only two fields that change after construction. Everything else is identity and
-     * must stay fixed, but a password is meant to be replaced — and it has to be replaced
-     * *on this object*, because a session or a screen already holds a reference to it. A
-     * new object in the store would leave the old one live, and the next save would put the
-     * old hash back.
+     * Name and address change after construction: a person may correct their own contact
+     * details (FR-05), and only those. The id, username and role are what the rest of the
+     * store joins on, so they are identity and stay fixed — see updateContact below.
+     */
+    private String fullName;
+    private final String username;
+    private String email;
+    /*
+     * The password pair is the other mutable part. It has to be replaced *on this object*,
+     * because a session or a screen already holds a reference to it. A new object in the
+     * store would leave the old one live, and the next save would put the old hash back.
      */
     private String passwordSalt;
     private String passwordHash;
@@ -103,6 +106,20 @@ public abstract class User {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    /**
+     * Replaces the two fields a person may change about themselves (FR-05).
+     *
+     * <p>Deliberately not a general setter: it takes both values together so it cannot be
+     * used to leave one of them blank, and it does not touch the username, the role or the
+     * registration date — those are what the CSV and the screens identify the account by.
+     *
+     * @throws IllegalArgumentException if either value is null or blank
+     */
+    public void updateContact(String newFullName, String newEmail) {
+        this.fullName = ModelChecks.requireText(newFullName, "fullName");
+        this.email = ModelChecks.requireText(newEmail, "email");
     }
 
     /**

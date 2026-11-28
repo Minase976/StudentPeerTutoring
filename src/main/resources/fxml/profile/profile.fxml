@@ -1,26 +1,81 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Profile screen shell. Day 4 only gives the availability editor a home: the identity
-     block, contact form, subject picker and saving arrive on Day 8 (ProfileService).
-     The sidebar route that reaches this screen is also Day 8. No colour literals. -->
+<!-- Profile screen (FR-05–FR-09). The identity block is labels, never inputs: username and
+     role are what the store joins on. The contact form is the only editable part of the
+     account; the role panel below it carries the subject pickers and, for a mentor, the
+     availability editor. No colour literals and no logo image. -->
 
 <?import edu.sit.tutoring.ui.component.AvailabilityEditor?>
+<?import edu.sit.tutoring.ui.component.NotificationComponent?>
+<?import edu.sit.tutoring.ui.component.Sidebar?>
+<?import edu.sit.tutoring.ui.component.SubjectPicker?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.Separator?>
-<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane xmlns="http://javafx.com/javafx"
-           xmlns:fx="http://javafx.com/fxml">
+<HBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="edu.sit.tutoring.ui.controller.ProfileController">
 
-    <VBox styleClass="auth-card" spacing="10.0" maxWidth="560.0">
-        <Label styleClass="wordmark" text="SIT · Peer Tutoring"/>
-        <Label styleClass="auth-title" text="My profile"/>
-        <Label styleClass="hint-label" wrapText="true"
-               text="Read-only identity block, contact details and mentor subjects are added on Day 8."/>
+    <Sidebar fx:id="sidebar"/>
 
-        <Separator/>
+    <VBox styleClass="screen-content" spacing="12.0">
+        <HBox.hgrow>
+            <Priority fx:constant="ALWAYS"/>
+        </HBox.hgrow>
 
-        <AvailabilityEditor fx:id="availabilityEditor"/>
+        <NotificationComponent fx:id="notification"/>
+
+        <ScrollPane styleClass="plain-scroll" fitToWidth="true">
+            <VBox.vgrow>
+                <Priority fx:constant="ALWAYS"/>
+            </VBox.vgrow>
+
+            <VBox styleClass="panel" spacing="8.0">
+                <Label styleClass="auth-title" text="My profile"/>
+                <Label fx:id="identityLabel" styleClass="auth-subtitle"/>
+
+                <Label styleClass="section-title" text="Contact details">
+                    <VBox.margin>
+                        <Insets top="12.0"/>
+                    </VBox.margin>
+                </Label>
+                <Label styleClass="field-label" text="Full name"/>
+                <TextField fx:id="fullNameField"/>
+                <Label styleClass="field-label" text="Email"/>
+                <TextField fx:id="emailField"/>
+                <Button styleClass="button-primary" text="Save details"
+                        onAction="#onSaveContact"/>
+
+                <VBox fx:id="studentPanel" spacing="8.0">
+                    <VBox.margin>
+                        <Insets top="16.0"/>
+                    </VBox.margin>
+                    <SubjectPicker fx:id="teachPicker"/>
+                    <SubjectPicker fx:id="learnPicker"/>
+                </VBox>
+
+                <VBox fx:id="mentorPanel" spacing="8.0">
+                    <VBox.margin>
+                        <Insets top="16.0"/>
+                    </VBox.margin>
+                    <SubjectPicker fx:id="mentorSubjectPicker"/>
+                    <AvailabilityEditor fx:id="availabilityEditor"/>
+                </VBox>
+
+                <VBox fx:id="adminPanel" spacing="8.0">
+                    <VBox.margin>
+                        <Insets top="16.0"/>
+                    </VBox.margin>
+                    <Label styleClass="hint-label" wrapText="true"
+                           text="Spaces, user accounts and the subject catalogue are managed from the administrator dashboard."/>
+                </VBox>
+            </VBox>
+        </ScrollPane>
     </VBox>
-</StackPane>
+</HBox>
