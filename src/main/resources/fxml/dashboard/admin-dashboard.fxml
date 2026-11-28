@@ -10,7 +10,9 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableColumn?>
@@ -154,6 +156,62 @@
                                 onAction="#onRenameSubject"/>
                         <Label styleClass="hint-label" wrapText="true"
                                text="A rename changes the label only. The code is what profiles and requests store, so it stays."/>
+                    </VBox>
+                </HBox>
+            </Tab>
+            <!-- Space windows tab: the weekly opening hours a booking is checked against. -->
+            <Tab text="Space windows">
+                <HBox spacing="16.0">
+                    <padding>
+                        <Insets top="12.0"/>
+                    </padding>
+
+                    <VBox styleClass="panel" spacing="8.0" HBox.hgrow="ALWAYS">
+                        <Label styleClass="section-title" text="Open windows"/>
+                        <Label styleClass="field-label" text="Space"/>
+                        <ComboBox fx:id="slotSpaceBox" maxWidth="Infinity"
+                                  onAction="#onSlotSpaceChanged"/>
+                        <ListView fx:id="slotList" styleClass="slot-list" VBox.vgrow="ALWAYS"/>
+                        <Button styleClass="button-secondary" text="Remove selected window"
+                                onAction="#onRemoveSpaceSlot"/>
+                    </VBox>
+
+                    <VBox styleClass="panel" spacing="6.0" minWidth="280.0" maxWidth="320.0">
+                        <Label styleClass="section-title" text="Add one window"/>
+                        <Label styleClass="field-label" text="Day"/>
+                        <ComboBox fx:id="slotDayBox" maxWidth="Infinity"/>
+                        <Label styleClass="field-label" text="From (HH:mm)"/>
+                        <TextField fx:id="slotStartField" promptText="09:00"/>
+                        <Label styleClass="field-label" text="To (HH:mm)"/>
+                        <TextField fx:id="slotEndField" promptText="17:00"/>
+                        <Button styleClass="button-secondary" text="Add window"
+                                maxWidth="Infinity" onAction="#onAddSpaceSlot">
+                            <VBox.margin>
+                                <Insets top="8.0"/>
+                            </VBox.margin>
+                        </Button>
+
+                        <Label styleClass="section-title" text="Open the weekdays in a range">
+                            <VBox.margin>
+                                <Insets top="16.0"/>
+                            </VBox.margin>
+                        </Label>
+                        <Label styleClass="field-label" text="First date"/>
+                        <DatePicker fx:id="bulkFromPicker" maxWidth="Infinity"/>
+                        <Label styleClass="field-label" text="Last date"/>
+                        <DatePicker fx:id="bulkToPicker" maxWidth="Infinity"/>
+                        <Label styleClass="field-label" text="From (HH:mm)"/>
+                        <TextField fx:id="bulkStartField" promptText="09:00"/>
+                        <Label styleClass="field-label" text="To (HH:mm)"/>
+                        <TextField fx:id="bulkEndField" promptText="17:00"/>
+                        <Button styleClass="button-primary" text="Add weekdays"
+                                maxWidth="Infinity" onAction="#onBulkAddSlots">
+                            <VBox.margin>
+                                <Insets top="8.0"/>
+                            </VBox.margin>
+                        </Button>
+                        <Label styleClass="hint-label" wrapText="true"
+                               text="One window per weekday in the range, not one per date: a Monday-to-Friday week gives five."/>
                     </VBox>
                 </HBox>
             </Tab>

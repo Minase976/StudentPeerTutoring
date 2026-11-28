@@ -1,10 +1,16 @@
 package edu.sit.tutoring.ui.controller;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.List;
+
+import edu.sit.tutoring.model.AvailabilitySlot;
 import edu.sit.tutoring.model.StudySpace;
 import edu.sit.tutoring.model.Subject;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.SpaceType;
 import edu.sit.tutoring.service.AdminService;
+import edu.sit.tutoring.service.MentorService;
 import edu.sit.tutoring.service.StudySpaceService;
 import edu.sit.tutoring.ui.SceneNavigator;
 import edu.sit.tutoring.ui.component.NotificationComponent;
@@ -14,7 +20,10 @@ import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -64,6 +73,16 @@ public final class AdminDashboardController {
     @FXML private TextField subjectNameField;
     @FXML private TextField subjectRenameField;
 
+    @FXML private ComboBox<StudySpace> slotSpaceBox;
+    @FXML private ListView<AvailabilitySlot> slotList;
+    @FXML private ComboBox<DayOfWeek> slotDayBox;
+    @FXML private TextField slotStartField;
+    @FXML private TextField slotEndField;
+    @FXML private DatePicker bulkFromPicker;
+    @FXML private DatePicker bulkToPicker;
+    @FXML private TextField bulkStartField;
+    @FXML private TextField bulkEndField;
+
     public AdminDashboardController(SceneNavigator navigator) {
         this.navigator = navigator;
     }
@@ -87,6 +106,24 @@ public final class AdminDashboardController {
         refreshSpaces();
         refreshUsers();
         refreshSubjects();
+
+        // Day 10: a space's weekly opening hours. The defaults are the common case, so the
+        // admin normally only has to pick the two dates.
+        slotDayBox.getItems().setAll(DayOfWeek.values());
+        slotStartField.setText("09:00");
+        slotEndField.setText("17:00");
+        bulkStartField.setText("09:00");
+        bulkEndField.setText("17:00");
+        bulkFromPicker.setValue(LocalDate.now());
+        bulkToPicker.setValue(LocalDate.now().plusDays(6));
+        slotList.setCellFactory(view -> new ListCell<>() {
+            @Override
+            protected void updateItem(AvailabilitySlot slot, boolean empty) {
+                super.updateItem(slot, empty);
+                setText(empty || slot == null ? null : MentorService.describe(slot));
+            }
+        });
+        refreshSlots();
     }
 
     // ------------------------------------------------------------------ spaces
@@ -136,6 +173,74 @@ public final class AdminDashboardController {
             return;
         }
         run(() -> spaceService.removeSpace(selected), this::refreshSpaces, "Space removed.");
+    }
+
+    // ------------------------------------------------------------------ space windows (D10)
+
+    @FXML
+    private void onSlotSpaceChanged() {
+        refreshSlots();
+    }
+
+    @FXML
+    private void onAddSpaceSlot() {
+        StudySpace space = requireSlotSpace();
+        if (space == null) {
+            return;
+        }
+        DayOfWeek day = slotDayBox.getValue();
+        if (day == null) {
+            notification.showError("Choose a day first.");
+            return;
+        }
+        run(() -> spaceService.addSlot(space, day,
+                        InputValidator.requireTime(slotStartField.getText()),
+                        InputValidator.requireTime(slotEndField.getText())),
+                this::refreshSlots,
+                "Window added.");
+    }
+
+    @FXML
+    private void onRemoveSpaceSlot() {
+        StudySpace space = requireSlotSpace();
+        if (space == null) {
+            return;
+        }
+        AvailabilitySlot selected = slotList.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            notification.showError("Select a window in the list first.");
+            return;
+        }
+        run(() -> {
+                    if (!spaceService.removeSlot(space, selected)) {
+                        throw new IllegalArgumentException("That window is no longer open.");
+                    }
+                },
+                this::refreshSlots,
+                "Window removed.");
+    }
+
+    @FXML
+    private void onBulkAddSlots() {
+        StudySpace space = requireSlotSpace();
+        if (space == null) {
+            return;
+        }
+        try {
+            int added = spaceService.addWeekdaySlots(space,
+                    InputValidator.requireDate(bulkFromPicker.getValue()),
+                    InputValidator.requireDate(bulkToPicker.getValue()),
+                    InputValidator.requireTime(bulkStartField.getText()),
+                    InputValidator.requireTime(bulkEndField.getText()));
+            refreshSlots();
+            // "Nothing new" is an answer, not a failure: asking twice for the same week is a
+            // reasonable thing to do, and an error banner would call it a mistake.
+            notification.showSuccess(added == 0
+                    ? "Those windows were already open — nothing new to add."
+                    : added + (added == 1 ? " window added." : " windows added."));
+        } catch (RuntimeException refusal) {
+            notification.showError(refusal.getMessage());
+        }
     }
 
     // ------------------------------------------------------------------ users
@@ -205,6 +310,35 @@ public final class AdminDashboardController {
 
     private void refreshSpaces() {
         spacesTable.getItems().setAll(spaceService.listSpaces());
+        refreshSpaceChoices();
+    }
+
+    /** Keeps the window editor's space list in step, and its selection on the same space. */
+    private void refreshSpaceChoices() {
+        StudySpace selected = slotSpaceBox.getValue();
+        slotSpaceBox.getItems().setAll(spaceService.listSpaces());
+        if (selected != null) {
+            for (StudySpace space : slotSpaceBox.getItems()) {
+                if (space.getId().equals(selected.getId())) {
+                    slotSpaceBox.setValue(space);
+                    break;
+                }
+            }
+        }
+        refreshSlots();
+    }
+
+    private void refreshSlots() {
+        StudySpace space = slotSpaceBox.getValue();
+        slotList.getItems().setAll(space == null ? List.of() : spaceService.listSlotsFor(space));
+    }
+
+    private StudySpace requireSlotSpace() {
+        StudySpace space = slotSpaceBox.getValue();
+        if (space == null) {
+            notification.showError("Choose a space first.");
+        }
+        return space;
     }
 
     private void refreshUsers() {
