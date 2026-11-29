@@ -18,6 +18,8 @@
     <VBox styleClass="auth-card" spacing="6.0" maxWidth="400.0">
         <Label styleClass="wordmark" text="SIT · Peer Tutoring"/>
         <Label styleClass="auth-title" text="Create an account"/>
+        <Label styleClass="auth-subtitle" wrapText="true"
+               text="Register a student or peer mentor account. Administrator accounts are issued by SIT."/>
 
         <Label styleClass="field-label" text="Full name"/>
         <TextField fx:id="fullNameField" promptText="As it appears on your student card"/>

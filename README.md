@@ -1,18 +1,22 @@
 # Student Peer Tutoring and Study Collaboration System
 
-Desktop application for SIT-ST-00070 · Group 6, Section B.
+Desktop application for SIT, Group 6, Section B.  
 Java 25 · JavaFX (FXML + CSS) · Maven · CSV persistence.
 
-> **Status: Day 1 of the build plan.** What exists today is the toolchain, the folder
-> structure and a window that opens. No feature is implemented yet. The plan the team
-> works from is [`docs/blueprint.md`](docs/blueprint.md); brand and asset status is in
-> [`docs/asset-inventory.md`](docs/asset-inventory.md).
+## Features
+
+- User registration and login with PBKDF2 password hashing
+- Student and peer mentor profiles with subject selection
+- Availability slots with overlap checks
+- Study space management and bulk weekday slot creation
+- Administrator dashboard for users, subjects and spaces
+- CSV-based persistence with atomic writes
+- Reusable JavaFX components and light/dark theme support
 
 ## Requirements
 
-- **JDK 25** (verified on 25.0.4.1). No separate JavaFX SDK install is needed — JavaFX
-  arrives as a Maven dependency.
-- No global Maven install is required; the wrapper is committed.
+- JDK 25
+- No global Maven install is required; the wrapper is committed
 
 ## Build and run
 
@@ -24,47 +28,33 @@ Java 25 · JavaFX (FXML + CSS) · Maven · CSV persistence.
 
 On Windows `cmd`, use `mvnw.cmd` instead of `./mvnw`.
 
-The first `./mvnw` run downloads Maven 3.9.9 into `~/.m2/wrapper`; the first build
-downloads JavaFX. Both are one-time and need a network connection.
+The first `./mvnw` run downloads Maven 3.9.9 into `~/.m2/wrapper`; the first build downloads JavaFX. Both are one-time and need a network connection.
 
-## Layout
+## Project layout
 
 ```
 src/main/java/edu/sit/tutoring/
-├── Launcher.java          entry point (plain main, so JavaFX starts without module flags)
-├── MainApp.java           JavaFX Application: builds the first scene
-├── model/                 data classes + model/enums/
-├── service/               business logic, one per feature area
-├── data/                  DataPaths, AppData, DataManager (CSV persistence)
-├── util/                  validation, hashing, date/time helpers, CSV parsing
-└── ui/                    SceneNavigator, controller/, component/, theme/
+├── Launcher.java          entry point
+├── MainApp.java           JavaFX Application
+├── model/                 data classes and enums
+├── service/               business logic by feature area
+├── data/                  paths, app data and CSV manager
+├── util/                  validation, hashing, CSV parsing
+└── ui/                    navigation, controllers, components, theme
 src/main/resources/
-├── fxml/{auth,dashboard,profile,tutoring,reservation}/
-├── css/                   main.css holds every colour token
-├── images/{icons,illustrations}/
-└── fonts/                 Poppins (bundled, OFL)
-src/test/java/edu/sit/tutoring/{service,data}/
+├── fxml/                  screens by feature area
+├── css/                   colour tokens and styles
+├── images/                icons and illustrations
+└── fonts/                 bundled Poppins font
 data/                      runtime CSV files, created on first run
-docs/                      requirements, design, testing, reports, screenshots
 ```
 
-**Layering rules (from the blueprint, section 3):**
+## Testing
 
-1. Controllers do not contain business logic and never touch files — they call services.
-2. Services do not know about FXML, `Stage` or `Scene`.
-3. Only `data/` reads and writes files.
-4. No colour literal outside `main.css`; no `FXMLLoader` outside `ui/SceneNavigator`.
-5. Passwords are stored as PBKDF2 hash + salt, never as text.
+```bash
+./mvnw test
+```
 
-## Brand assets
+## Data storage
 
-The login screen shows the **text wordmark** "SIT · Peer Tutoring". It is a placeholder,
-**not** the SIT logo, and no SIT logo, emblem or app icon is used until written permission
-and high-resolution files are supplied. The colour tokens in `css/main.css` are
-**provisional** pending verification of the institutional palette. See
-[`docs/asset-inventory.md`](docs/asset-inventory.md).
-
-## Branches
-
-`main` (always runnable) ← `dev` (integration) ← `feature/<area>-<short-name>`.
-Commit style: `feat(auth): PBKDF2 hashing (D7)`, prefixes `feat|fix|test|docs|style|chore`.
+Runtime CSV files are created in `data/` on first run. They are excluded from version control.

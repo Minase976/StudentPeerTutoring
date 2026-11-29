@@ -26,13 +26,13 @@
 
     -fx-font-family: "Poppins", "Segoe UI", sans-serif;
     -fx-font-size: 14px;
-    -fx-background-color: -sit-lightyellow;
+    -fx-background-color: -sit-daintree;
 }
 
 /* ---------- auth screens ---------- */
 
 .auth-card {
-    -fx-background-color: -sit-white;
+    -fx-background-color: -sit-grey-700;
     -fx-background-radius: 8;
     -fx-padding: 32;
 }
@@ -40,7 +40,7 @@
 .wordmark {
     -fx-font-size: 22px;
     -fx-font-weight: bold;
-    -fx-text-fill: -sit-daintree;
+    -fx-text-fill: -sit-lightyellow;
 }
 
 .auth-title {
