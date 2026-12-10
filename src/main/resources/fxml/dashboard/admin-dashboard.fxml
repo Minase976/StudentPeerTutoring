@@ -159,6 +159,28 @@
                     </VBox>
                 </HBox>
             </Tab>
+            <!-- All reservations: read-only oversight of every booking (FR-27). -->
+            <Tab text="All reservations">
+                <VBox styleClass="panel" spacing="8.0">
+                    <padding>
+                        <Insets top="12.0"/>
+                    </padding>
+                    <Label styleClass="section-title" text="Every booking"/>
+                    <Label styleClass="hint-label" wrapText="true"
+                           text="Read-only. Cancelling a booking is the booker's decision, not an administrator's."/>
+                    <TableView fx:id="reservationsTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="reservationSpaceColumn" text="Space" prefWidth="150.0"/>
+                            <TableColumn fx:id="reservationUserColumn" text="Booked by" prefWidth="150.0"/>
+                            <TableColumn fx:id="reservationRequestColumn" text="Request" prefWidth="150.0"/>
+                            <TableColumn fx:id="reservationDateColumn" text="Date" prefWidth="100.0"/>
+                            <TableColumn fx:id="reservationWindowColumn" text="Time" prefWidth="110.0"/>
+                            <TableColumn fx:id="reservationStatusColumn" text="Status" prefWidth="90.0"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
+
             <!-- Space windows tab: the weekly opening hours a booking is checked against. -->
             <Tab text="Space windows">
                 <HBox spacing="16.0">

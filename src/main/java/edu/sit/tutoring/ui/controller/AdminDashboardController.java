@@ -5,13 +5,16 @@ import java.time.LocalDate;
 import java.util.List;
 
 import edu.sit.tutoring.model.AvailabilitySlot;
+import edu.sit.tutoring.model.Reservation;
 import edu.sit.tutoring.model.StudySpace;
 import edu.sit.tutoring.model.Subject;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.SpaceType;
 import edu.sit.tutoring.service.AdminService;
 import edu.sit.tutoring.service.MentorService;
+import edu.sit.tutoring.service.ReservationService;
 import edu.sit.tutoring.service.StudySpaceService;
+import edu.sit.tutoring.service.TutoringRequestService;
 import edu.sit.tutoring.ui.SceneNavigator;
 import edu.sit.tutoring.ui.component.NotificationComponent;
 import edu.sit.tutoring.ui.component.Sidebar;
@@ -42,6 +45,8 @@ public final class AdminDashboardController {
     private final SceneNavigator navigator;
     private final AdminService adminService = new AdminService();
     private final StudySpaceService spaceService = new StudySpaceService();
+    private final ReservationService reservationService = new ReservationService();
+    private final TutoringRequestService requestService = new TutoringRequestService();
 
     @FXML private Sidebar sidebar;
     @FXML private NotificationComponent notification;
@@ -83,6 +88,14 @@ public final class AdminDashboardController {
     @FXML private TextField bulkStartField;
     @FXML private TextField bulkEndField;
 
+    @FXML private TableView<Reservation> reservationsTable;
+    @FXML private TableColumn<Reservation, String> reservationSpaceColumn;
+    @FXML private TableColumn<Reservation, String> reservationUserColumn;
+    @FXML private TableColumn<Reservation, String> reservationRequestColumn;
+    @FXML private TableColumn<Reservation, String> reservationDateColumn;
+    @FXML private TableColumn<Reservation, String> reservationWindowColumn;
+    @FXML private TableColumn<Reservation, String> reservationStatusColumn;
+
     public AdminDashboardController(SceneNavigator navigator) {
         this.navigator = navigator;
     }
@@ -97,6 +110,7 @@ public final class AdminDashboardController {
         bindSpaceColumns();
         bindUserColumns();
         bindSubjectColumns();
+        bindReservationColumns();
 
         // Clicking a row is how a space is chosen for editing; an empty selection is normal
         // at start-up, so the form simply stays blank.
@@ -106,6 +120,7 @@ public final class AdminDashboardController {
         refreshSpaces();
         refreshUsers();
         refreshSubjects();
+        refreshReservations();
 
         // Day 10: a space's weekly opening hours. The defaults are the common case, so the
         // admin normally only has to pick the two dates.
@@ -306,6 +321,31 @@ public final class AdminDashboardController {
     private void bindSubjectColumns() {
         subjectCodeColumn.setCellValueFactory(cell -> text(cell.getValue().getCode()));
         subjectNameColumn.setCellValueFactory(cell -> text(cell.getValue().getName()));
+    }
+
+    private void bindReservationColumns() {
+        reservationSpaceColumn.setCellValueFactory(cell -> {
+            StudySpace space = reservationService.findSpace(cell.getValue().getSpaceId());
+            return text(space == null ? cell.getValue().getSpaceId() : space.getName());
+        });
+        reservationUserColumn.setCellValueFactory(
+                cell -> text(requestService.nameOf(cell.getValue().getReservedById())));
+        reservationRequestColumn.setCellValueFactory(
+                cell -> text(cell.getValue().getRequestId()));
+        reservationDateColumn.setCellValueFactory(
+                cell -> text(cell.getValue().getDate().toString()));
+        reservationWindowColumn.setCellValueFactory(cell -> text(
+                String.format("%02d:%02d", cell.getValue().getStart().getHour(),
+                        cell.getValue().getStart().getMinute())
+                        + "–"
+                        + String.format("%02d:%02d", cell.getValue().getEnd().getHour(),
+                        cell.getValue().getEnd().getMinute())));
+        reservationStatusColumn.setCellValueFactory(
+                cell -> text(cell.getValue().isActive() ? "Active" : "Cancelled"));
+    }
+
+    private void refreshReservations() {
+        reservationsTable.getItems().setAll(reservationService.listAll());
     }
 
     private void refreshSpaces() {
