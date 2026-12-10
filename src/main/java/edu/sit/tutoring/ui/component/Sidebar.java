@@ -90,8 +90,7 @@ public final class Sidebar extends VBox {
                     new Item("Dashboard", SceneNavigator.dashboardRoute(role)),
                     new Item("Profile", SceneNavigator.PROFILE),
                     new Item("Tutoring", SceneNavigator.TUTORING),
-                    // Enabled on Day 15, when the screen exists; offered but disabled until then.
-                    new Item("Reservations", null));
+                    new Item("Reservations", SceneNavigator.RESERVATIONS));
             case ADMINISTRATOR -> List.of(
                     new Item("Dashboard", SceneNavigator.dashboardRoute(role)),
                     new Item("Profile", SceneNavigator.PROFILE),
