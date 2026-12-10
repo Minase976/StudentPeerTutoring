@@ -24,11 +24,12 @@
 
         <NotificationComponent fx:id="notification"/>
 
-        <VBox styleClass="panel" spacing="8.0" maxWidth="480.0">
+        <VBox styleClass="panel" spacing="12.0">
             <Label styleClass="auth-title" text="Student dashboard"/>
             <Label fx:id="greetingLabel" styleClass="auth-subtitle" wrapText="true"/>
-            <Label styleClass="auth-subtitle" wrapText="true"
-                   text="Placeholder. Summary cards, my subjects and shortcuts are built on Day 17."/>
+            <FlowPane fx:id="cardsBox" hgap="12.0" vgap="12.0"/>
+            <Label styleClass="hint-label" wrapText="true"
+                   text="Find a mentor or a study partner under Tutoring; book a room under Reservations."/>
         </VBox>
     </VBox>
 </HBox>

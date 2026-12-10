@@ -11,6 +11,7 @@ import edu.sit.tutoring.model.Subject;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.SpaceType;
 import edu.sit.tutoring.service.AdminService;
+import edu.sit.tutoring.service.DashboardService;
 import edu.sit.tutoring.service.MentorService;
 import edu.sit.tutoring.service.ReservationService;
 import edu.sit.tutoring.service.StudySpaceService;
@@ -30,6 +31,8 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.VBox;
 
 /**
  * The administrator dashboard (FR-10–FR-13): the account list, the subject catalogue and the
@@ -47,9 +50,11 @@ public final class AdminDashboardController {
     private final StudySpaceService spaceService = new StudySpaceService();
     private final ReservationService reservationService = new ReservationService();
     private final TutoringRequestService requestService = new TutoringRequestService();
+    private final DashboardService dashboardService = new DashboardService();
 
     @FXML private Sidebar sidebar;
     @FXML private NotificationComponent notification;
+    @FXML private FlowPane cardsBox;
 
     @FXML private TableView<StudySpace> spacesTable;
     @FXML private TableColumn<StudySpace, String> spaceNameColumn;
@@ -121,6 +126,7 @@ public final class AdminDashboardController {
         refreshUsers();
         refreshSubjects();
         refreshReservations();
+        refreshCards(admin);
 
         // Day 10: a space's weekly opening hours. The defaults are the common case, so the
         // admin normally only has to pick the two dates.
@@ -346,6 +352,28 @@ public final class AdminDashboardController {
 
     private void refreshReservations() {
         reservationsTable.getItems().setAll(reservationService.listAll());
+    }
+
+    /** The admin's four counts (D17); the same card layout as the other two dashboards. */
+    private void refreshCards(User admin) {
+        cardsBox.getChildren().clear();
+        for (DashboardService.Card card : dashboardService.cardsFor(admin)) {
+            VBox box = new VBox(2);
+            box.getStyleClass().add("stat-card");
+            box.setPrefWidth(150);
+
+            Label value = new Label(card.value());
+            value.getStyleClass().add("stat-value");
+            Label label = new Label(card.label());
+            label.getStyleClass().add("stat-label");
+            label.setWrapText(true);
+            Label hint = new Label(card.hint());
+            hint.getStyleClass().add("hint-label");
+            hint.setWrapText(true);
+
+            box.getChildren().addAll(value, label, hint);
+            cardsBox.getChildren().add(box);
+        }
     }
 
     private void refreshSpaces() {
