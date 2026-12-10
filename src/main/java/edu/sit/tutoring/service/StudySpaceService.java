@@ -163,6 +163,46 @@ public final class StudySpaceService {
     }
 
     /**
+     * Spaces that could be booked for this window (FR-23): active, big enough, open then,
+     * and not already booked.
+     *
+     * <p>Ordered by capacity then id so the smallest room that fits comes first — a pair in
+     * a forty-seat lecture hall is a waste an administrator would rather not see.
+     */
+    public List<StudySpace> findAvailable(LocalDate date, LocalTime start, LocalTime end,
+                                          int minCapacity) {
+        Objects.requireNonNull(date, "date");
+        requireUsableWindow(start, end);
+
+        int seats = Math.max(MIN_CAPACITY, minCapacity);
+        List<StudySpace> available = new ArrayList<>();
+        for (StudySpace space : manager.getData().getSpaces()) {
+            if (!space.isActive() || space.getCapacity() < seats) {
+                continue;
+            }
+            if (!space.hasSlotCovering(date, start, end)) {
+                continue;
+            }
+            boolean taken = false;
+            for (Reservation reservation : manager.getData().getReservations()) {
+                if (reservation.isActive()
+                        && reservation.getSpaceId().equals(space.getId())
+                        && reservation.clashesWith(date, start, end)) {
+                    taken = true;
+                    break;
+                }
+            }
+            if (!taken) {
+                available.add(space);
+            }
+        }
+
+        available.sort(Comparator.comparingInt(StudySpace::getCapacity)
+                .thenComparing(StudySpace::getId));
+        return List.copyOf(available);
+    }
+
+    /**
      * Opens the same window for every weekday between two dates, once per weekday.
      *
      * <p>Existing windows are left alone rather than refused: an administrator asking for
