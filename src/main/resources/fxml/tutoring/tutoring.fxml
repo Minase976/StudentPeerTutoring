@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Tutoring screen (FR-15–FR-21): find a match, then the two lists of requests and the
+     history. Four tabs, read-only tables, and no table changed outside a service call.
+     No colour literals and no logo image. -->
+
+<?import edu.sit.tutoring.ui.component.NotificationComponent?>
+<?import edu.sit.tutoring.ui.component.Sidebar?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.VBox?>
+
+<HBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="edu.sit.tutoring.ui.controller.TutoringController">
+
+    <Sidebar fx:id="sidebar"/>
+
+    <VBox styleClass="screen-content" spacing="12.0">
+        <HBox.hgrow>
+            <Priority fx:constant="ALWAYS"/>
+        </HBox.hgrow>
+
+        <NotificationComponent fx:id="notification"/>
+
+        <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+
+            <!-- Find matches: subject and optional window, then a ranked list. -->
+            <Tab text="Find matches">
+                <VBox styleClass="panel" spacing="8.0">
+                    <padding>
+                        <Insets top="12.0"/>
+                    </padding>
+
+                    <Label styleClass="section-title" text="Who can help?"/>
+                    <HBox spacing="8.0">
+                        <ComboBox fx:id="matchSubjectBox" promptText="Subject" prefWidth="150.0"/>
+                        <ComboBox fx:id="matchDayBox" promptText="Day" prefWidth="130.0"/>
+                        <TextField fx:id="matchStartField" promptText="09:00" prefWidth="80.0"/>
+                        <TextField fx:id="matchEndField" promptText="10:00" prefWidth="80.0"/>
+                        <Button styleClass="button-secondary" text="Search"
+                                onAction="#onFindMatches"/>
+                    </HBox>
+                    <Label styleClass="hint-label" wrapText="true"
+                           text="Pick any day to search by subject only. Times are HH:mm."/>
+
+                    <TableView fx:id="matchTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="matchNameColumn" text="Name" prefWidth="180.0"/>
+                            <TableColumn fx:id="matchRoleColumn" text="Role" prefWidth="120.0"/>
+                            <TableColumn fx:id="matchScoreColumn" text="Score" prefWidth="70.0"/>
+                            <TableColumn fx:id="matchReasonColumn" text="Why" prefWidth="320.0"/>
+                        </columns>
+                    </TableView>
+
+                    <HBox spacing="8.0">
+                        <Button styleClass="button-primary" text="Send request"
+                                onAction="#onSendRequest"/>
+                    </HBox>
+                </VBox>
+            </Tab>
+
+            <!-- Sent: the sender sees status and may withdraw while it is pending. -->
+            <Tab text="Sent">
+                <VBox styleClass="panel" spacing="8.0">
+                    <padding>
+                        <Insets top="12.0"/>
+                    </padding>
+                    <Label styleClass="section-title" text="Requests I sent"/>
+                    <TableView fx:id="sentTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="sentToColumn" text="To" prefWidth="180.0"/>
+                            <TableColumn fx:id="sentSubjectColumn" text="Subject" prefWidth="100.0"/>
+                            <TableColumn fx:id="sentStatusColumn" text="Status" prefWidth="100.0"/>
+                            <TableColumn fx:id="sentDateColumn" text="Sent" prefWidth="100.0"/>
+                            <TableColumn fx:id="sentMessageColumn" text="Message" prefWidth="260.0"/>
+                        </columns>
+                    </TableView>
+                    <HBox spacing="8.0">
+                        <Button styleClass="button-secondary" text="Cancel selected"
+                                onAction="#onCancelRequest"/>
+                    </HBox>
+                </VBox>
+            </Tab>
+
+            <!-- Received: only a pending request can be answered, so the buttons disable. -->
+            <Tab text="Received">
+                <VBox styleClass="panel" spacing="8.0">
+                    <padding>
+                        <Insets top="12.0"/>
+                    </padding>
+                    <Label styleClass="section-title" text="Requests I received"/>
+                    <TableView fx:id="receivedTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="receivedFromColumn" text="From" prefWidth="180.0"/>
+                            <TableColumn fx:id="receivedSubjectColumn" text="Subject" prefWidth="100.0"/>
+                            <TableColumn fx:id="receivedStatusColumn" text="Status" prefWidth="100.0"/>
+                            <TableColumn fx:id="receivedDateColumn" text="Sent" prefWidth="100.0"/>
+                            <TableColumn fx:id="receivedMessageColumn" text="Message" prefWidth="260.0"/>
+                        </columns>
+                    </TableView>
+                    <HBox spacing="8.0">
+                        <Button fx:id="acceptButton" styleClass="button-primary" text="Accept"
+                                onAction="#onAcceptRequest"/>
+                        <Button fx:id="rejectButton" styleClass="button-secondary" text="Reject"
+                                onAction="#onRejectRequest"/>
+                    </HBox>
+                </VBox>
+            </Tab>
+
+            <!-- Existing: the partnership history, both directions (FR-21). -->
+            <Tab text="Existing">
+                <VBox styleClass="panel" spacing="8.0">
+                    <padding>
+                        <Insets top="12.0"/>
+                    </padding>
+                    <Label styleClass="section-title" text="Study partnerships"/>
+                    <Label styleClass="hint-label" wrapText="true"
+                           text="Every request you are part of, with the answer it received."/>
+                    <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="historyDirectionColumn" text="Direction" prefWidth="100.0"/>
+                            <TableColumn fx:id="historyWhoColumn" text="With" prefWidth="180.0"/>
+                            <TableColumn fx:id="historySubjectColumn" text="Subject" prefWidth="100.0"/>
+                            <TableColumn fx:id="historyStatusColumn" text="Status" prefWidth="100.0"/>
+                            <TableColumn fx:id="historyDateColumn" text="Answered" prefWidth="100.0"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
+        </TabPane>
+    </VBox>
+</HBox>

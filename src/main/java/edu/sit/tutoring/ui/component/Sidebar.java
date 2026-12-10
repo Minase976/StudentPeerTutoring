@@ -89,7 +89,8 @@ public final class Sidebar extends VBox {
             case STUDENT, PEER_MENTOR -> List.of(
                     new Item("Dashboard", SceneNavigator.dashboardRoute(role)),
                     new Item("Profile", SceneNavigator.PROFILE),
-                    new Item("Tutoring", null),
+                    new Item("Tutoring", SceneNavigator.TUTORING),
+                    // Enabled on Day 15, when the screen exists; offered but disabled until then.
                     new Item("Reservations", null));
             case ADMINISTRATOR -> List.of(
                     new Item("Dashboard", SceneNavigator.dashboardRoute(role)),
@@ -115,7 +116,11 @@ public final class Sidebar extends VBox {
             return button;
         }
 
-        button.setOnAction(event -> navigator.goTo(item.route(), item.label()));
+        // A screen reached from more than one role carries its own title; the rest use the
+        // sidebar label, which is already the name a person would expect.
+        String title = SceneNavigator.titleForRoute(item.route());
+        button.setOnAction(event -> navigator.goTo(item.route(),
+                title == null ? item.label() : title));
         if (item.route().equals(activeRoute)) {
             button.getStyleClass().add("sidebar-button-active");
         }

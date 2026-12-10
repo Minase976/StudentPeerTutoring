@@ -32,8 +32,10 @@ public final class SceneNavigator {
     /** Placeholders until the mentor shell (D17) and the admin tabs (D9) are built. */
     public static final String MENTOR_DASHBOARD = "/fxml/dashboard/mentor-dashboard.fxml";
     public static final String ADMIN_DASHBOARD = "/fxml/dashboard/admin-dashboard.fxml";
-    /** Day 4 shell; the sidebar link that reaches it is added on Day 8. */
+    /** Reachable by every signed-in role: a student and a mentor both request and answer. */
     public static final String PROFILE = "/fxml/profile/profile.fxml";
+    public static final String TUTORING = "/fxml/tutoring/tutoring.fxml";
+    public static final String RESERVATIONS = "/fxml/reservation/reservation.fxml";
 
     public static final String APP_TITLE = "Student Peer Tutoring";
 
@@ -202,6 +204,15 @@ public final class SceneNavigator {
             case STUDENT -> "Student dashboard";
             case PEER_MENTOR -> "Peer mentor dashboard";
             case ADMINISTRATOR -> "Administrator dashboard";
+        };
+    }
+
+    /** {@code null} when the sidebar label is the better title; only shared screens need one. */
+    public static String titleForRoute(String fxmlPath) {
+        return switch (fxmlPath) {
+            case TUTORING -> "Tutoring";
+            case RESERVATIONS -> "Reservations";
+            default -> null;
         };
     }
 }
