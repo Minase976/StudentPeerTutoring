@@ -31,6 +31,18 @@ public final class LoginController {
     }
 
     @FXML
+    private void initialize() {
+        // Startup reported unreadable rows into the session; this is the first screen that
+        // can say so, and saying it once is enough.
+        int skipped = navigator.getSession().takeSkippedRows();
+        if (skipped > 0) {
+            showError(skipped + (skipped == 1 ? " row" : " rows")
+                    + " in data/ could not be read and were skipped. The previous file is"
+                    + " kept as a .bak copy.");
+        }
+    }
+
+    @FXML
     private void onSignIn() {
         // An empty form is a form problem, so it gets the validator's sentence; the neutral
         // login message is reserved for an actual attempt, where it must not say which half

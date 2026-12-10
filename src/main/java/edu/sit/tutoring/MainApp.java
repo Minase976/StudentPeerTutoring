@@ -23,11 +23,21 @@ public class MainApp extends Application {
         stage.setMinWidth(1024);
         stage.setMinHeight(720);
 
-        // Creates data/ on a first run before any screen can need it (Day 4). Day 5 replaces
-        // the empty skeleton with the six CSV loads.
-        DataManager.getInstance().loadAll();
+        // Creates data/ on a first run before any screen can need it (Day 4) and reads the
+        // six files (Day 5). Seeding happens only when there is nothing to lose (Day 18).
+        // loadAll returns the number of unreadable rows; the login screen's banner reports
+        // it, because no screen is attached yet at this point.
+        DataManager manager = DataManager.getInstance();
+        int skippedRows = manager.loadAll();
+        manager.seedIfEmpty();
 
         new SceneNavigator(stage, session).goTo(SceneNavigator.LOGIN, SceneNavigator.APP_TITLE);
+        if (skippedRows > 0) {
+            // A hand-edited file must not stop the app (R4), but silence would hide that
+            // something was dropped — so the count is carried into the session for the
+            // login screen to show once.
+            session.noteSkippedRows(skippedRows);
+        }
     }
 
     public static void main(String[] args) {

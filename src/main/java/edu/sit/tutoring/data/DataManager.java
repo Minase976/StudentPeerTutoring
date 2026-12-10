@@ -153,6 +153,29 @@ public final class DataManager {
         return skipped;
     }
 
+    /**
+     * Fills an empty store with the demo dataset (FR-30).
+     *
+     * <p>"Empty" means every list is empty, not just one: a store with a single user in it
+     * is the person's data, and adding our example accounts to it would be worse than
+     * starting with nothing.
+     *
+     * @return true when the seed was written, false when the existing data was left alone
+     */
+    public boolean seedIfEmpty() {
+        boolean empty = data.getUsers().isEmpty()
+                && data.getSubjects().isEmpty()
+                && data.getSpaces().isEmpty()
+                && data.getRequests().isEmpty()
+                && data.getReservations().isEmpty();
+        if (!empty) {
+            return false;
+        }
+        SeedData.populate(data);
+        saveAll();
+        return true;
+    }
+
     /** Writes all six files. Used by the D5 round-trip test and after a bulk change. */
     public void saveAll() {
         saveUsers();

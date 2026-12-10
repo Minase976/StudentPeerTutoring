@@ -13,6 +13,7 @@ import edu.sit.tutoring.model.Subject;
 import edu.sit.tutoring.model.TutoringRequest;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.RequestStatus;
+import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.util.InputValidator;
 
 /**
@@ -169,6 +170,29 @@ public final class TutoringRequestService {
     public List<TutoringRequest> requestsFor(String userId) {
         return sorted(filter(request -> request.getStudentId().equals(userId)
                 || request.getTargetId().equals(userId)));
+    }
+
+    /**
+     * The account behind an id, for a screen that holds rows rather than objects.
+     *
+     * <p>It is a read, not a rule: nothing here changes state, and the controller still gets
+     * a {@link User} it can hand back to a service.
+     */
+    public Optional<User> findUser(String userId) {
+        if (userId == null) {
+            return Optional.empty();
+        }
+        for (User user : manager.getData().getUsers()) {
+            if (user.getId().equals(userId)) {
+                return Optional.of(user);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Display name for an id, falling back to the id so a deleted account still reads. */
+    public String nameOf(String userId) {
+        return findUser(userId).map(User::getFullName).orElse(userId);
     }
 
     public Optional<TutoringRequest> findById(String requestId) {

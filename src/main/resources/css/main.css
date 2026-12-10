@@ -228,6 +228,26 @@
     -fx-background-color: transparent;
 }
 
+/* ---------- dashboard cards ---------- */
+
+.stat-card {
+    -fx-background-color: -sit-lightyellow;
+    -fx-background-radius: 6;
+    -fx-padding: 12 16 12 16;
+}
+
+.stat-value {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sit-daintree;
+}
+
+.stat-label {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -sit-daintree;
+}
+
 /* ---------- notification banner ---------- */
 
 .notification {

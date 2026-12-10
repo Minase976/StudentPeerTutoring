@@ -24,6 +24,26 @@ public final class SessionContext {
     /** {@code null} means signed out; there is no "anonymous user" object to forget to check. */
     private User currentUser;
 
+    /**
+     * Rows the loader could not read, waiting to be shown once on the login screen.
+     *
+     * <p>It lives here because startup has no screen attached yet and the login screen is
+     * the first one that does. {@link #takeSkippedRows()} empties it, so the message appears
+     * once per launch rather than after every navigate back to login.
+     */
+    private int skippedRows;
+
+    public void noteSkippedRows(int count) {
+        this.skippedRows = Math.max(0, count);
+    }
+
+    /** @return how many unreadable rows were reported at startup, and clears the note */
+    public int takeSkippedRows() {
+        int count = skippedRows;
+        skippedRows = 0;
+        return count;
+    }
+
     /** Starts a session for an account that has just proved who it is. */
     public void start(User user) {
         this.currentUser = Objects.requireNonNull(user, "user");
