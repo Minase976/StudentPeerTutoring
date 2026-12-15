@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,19 +80,19 @@ public final class DataManager {
      * column. The model needs a registration date (User.createdAt), and inventing "today"
      * on every load would silently rewrite history.
      */
-    private static final List<String> USER_COLUMNS = List.of(
+    private static final List<String> USER_COLUMNS = Arrays.asList(
             "id", "role", "fullName", "username", "email", "salt", "hash", "active",
             "program", "yearOfStudy", "staffTitle", "teachSubjects", "learnSubjects",
             "mentorSubjects", "createdAt");
-    private static final List<String> SUBJECT_COLUMNS = List.of("code", "name");
-    private static final List<String> SPACE_COLUMNS = List.of(
+    private static final List<String> SUBJECT_COLUMNS = Arrays.asList("code", "name");
+    private static final List<String> SPACE_COLUMNS = Arrays.asList(
             "id", "name", "location", "capacity", "type", "active");
-    private static final List<String> SLOT_COLUMNS = List.of(
+    private static final List<String> SLOT_COLUMNS = Arrays.asList(
             "slotId", "ownerType", "ownerId", "dayOfWeek", "startTime", "endTime");
-    private static final List<String> REQUEST_COLUMNS = List.of(
+    private static final List<String> REQUEST_COLUMNS = Arrays.asList(
             "id", "studentId", "targetId", "subjectCode", "message", "status",
             "createdAt", "respondedAt");
-    private static final List<String> RESERVATION_COLUMNS = List.of(
+    private static final List<String> RESERVATION_COLUMNS = Arrays.asList(
             "id", "requestId", "spaceId", "reservedById", "date", "startTime", "endTime",
             "status", "createdAt");
 
@@ -204,7 +205,7 @@ public final class DataManager {
     public void saveSubjects() {
         List<String> rows = new ArrayList<>(data.getSubjects().size());
         for (Subject subject : data.getSubjects()) {
-            rows.add(CsvUtil.formatLine(List.of(subject.getCode(), subject.getName())));
+            rows.add(CsvUtil.formatLine(Arrays.asList(subject.getCode(), subject.getName())));
         }
         write(paths.subjectsFile(), SUBJECT_COLUMNS, rows);
     }
@@ -212,7 +213,7 @@ public final class DataManager {
     public void saveSpaces() {
         List<String> rows = new ArrayList<>(data.getSpaces().size());
         for (StudySpace space : data.getSpaces()) {
-            rows.add(CsvUtil.formatLine(List.of(
+            rows.add(CsvUtil.formatLine(Arrays.asList(
                     space.getId(),
                     space.getName(),
                     space.getLocation(),
@@ -231,7 +232,8 @@ public final class DataManager {
     public void saveAvailability() {
         List<String> rows = new ArrayList<>();
         for (User user : data.getUsers()) {
-            if (user instanceof PeerMentor mentor) {
+            if (user instanceof PeerMentor) {
+                PeerMentor mentor = (PeerMentor) user;
                 for (AvailabilitySlot slot : mentor.getAvailability()) {
                     rows.add(CsvUtil.formatLine(slotRow(slot)));
                 }
@@ -248,7 +250,7 @@ public final class DataManager {
     public void saveRequests() {
         List<String> rows = new ArrayList<>(data.getRequests().size());
         for (TutoringRequest request : data.getRequests()) {
-            rows.add(CsvUtil.formatLine(List.of(
+            rows.add(CsvUtil.formatLine(Arrays.asList(
                     request.getId(),
                     request.getStudentId(),
                     request.getTargetId(),
@@ -264,7 +266,7 @@ public final class DataManager {
     public void saveReservations() {
         List<String> rows = new ArrayList<>(data.getReservations().size());
         for (Reservation reservation : data.getReservations()) {
-            rows.add(CsvUtil.formatLine(List.of(
+            rows.add(CsvUtil.formatLine(Arrays.asList(
                     reservation.getId(),
                     reservation.getRequestId(),
                     reservation.getSpaceId(),
@@ -288,18 +290,21 @@ public final class DataManager {
         String learnSubjects = "";
         String mentorSubjects = "";
 
-        if (user instanceof Student student) {
+        if (user instanceof Student) {
+            Student student = (Student) user;
             program = student.getProgram();
             yearOfStudy = Integer.toString(student.getYearOfStudy());
             teachSubjects = join(student.getTeachSubjects());
             learnSubjects = join(student.getLearnSubjects());
-        } else if (user instanceof PeerMentor mentor) {
+        } else if (user instanceof PeerMentor) {
+            PeerMentor mentor = (PeerMentor) user;
             mentorSubjects = join(mentor.getMentorSubjects());
-        } else if (user instanceof Administrator administrator) {
+        } else if (user instanceof Administrator) {
+            Administrator administrator = (Administrator) user;
             staffTitle = administrator.getStaffTitle();
         }
 
-        return List.of(user.getId(), user.getRole().name(), user.getFullName(),
+        return Arrays.asList(user.getId(), user.getRole().name(), user.getFullName(),
                 user.getUsername(), user.getEmail(), user.getPasswordSalt(),
                 user.getPasswordHash(), Boolean.toString(user.isActive()),
                 program, yearOfStudy, staffTitle, teachSubjects, learnSubjects,
@@ -307,7 +312,7 @@ public final class DataManager {
     }
 
     private static List<String> slotRow(AvailabilitySlot slot) {
-        return List.of(slot.getId(), slot.getOwnerType(), slot.getOwnerId(),
+        return Arrays.asList(slot.getId(), slot.getOwnerType(), slot.getOwnerId(),
                 slot.getDay().name(), slot.getStart().format(TIME), slot.getEnd().format(TIME));
     }
 
@@ -397,7 +402,7 @@ public final class DataManager {
                 User user = toUser(row);
                 // Rule 4.4.1: one username, case-insensitively. The index already answers
                 // that question, so a duplicate row is skipped rather than overwriting.
-                if (data.findByUsername(user.getUsername()).isPresent()) {
+                if (data.findByUsername(user.getUsername()) != null) {
                     skipped++;
                     continue;
                 }
@@ -420,19 +425,29 @@ public final class DataManager {
         boolean active = parseActive(text(row, "active"));
         LocalDate createdAt = LocalDate.parse(text(row, "createdAt"));
 
-        return switch (role) {
-            case STUDENT -> new Student(id, fullName, username, email, salt, hash, active,
-                    createdAt, text(row, "program"),
-                    Integer.parseInt(text(row, "yearOfStudy")),
-                    splitSet(text(row, "teachSubjects")),
-                    splitSet(text(row, "learnSubjects")));
+        User user;
+        switch (role) {
+            case STUDENT:
+                user = new Student(id, fullName, username, email, salt, hash, active,
+                        createdAt, text(row, "program"),
+                        Integer.parseInt(text(row, "yearOfStudy")),
+                        splitSet(text(row, "teachSubjects")),
+                        splitSet(text(row, "learnSubjects")));
+                break;
             // Availability is attached later, from availability.csv, because the slots are
             // not in this row.
-            case PEER_MENTOR -> new PeerMentor(id, fullName, username, email, salt, hash,
-                    active, createdAt, splitSet(text(row, "mentorSubjects")), null);
-            case ADMINISTRATOR -> new Administrator(id, fullName, username, email, salt, hash,
-                    active, createdAt, text(row, "staffTitle"));
-        };
+            case PEER_MENTOR:
+                user = new PeerMentor(id, fullName, username, email, salt, hash,
+                        active, createdAt, splitSet(text(row, "mentorSubjects")), null);
+                break;
+            case ADMINISTRATOR:
+                user = new Administrator(id, fullName, username, email, salt, hash,
+                        active, createdAt, text(row, "staffTitle"));
+                break;
+            default:
+                throw new IllegalArgumentException("Unknown role " + role);
+        }
+        return user;
     }
 
     private int loadSpaces() {
@@ -486,7 +501,8 @@ public final class DataManager {
     private boolean attach(AvailabilitySlot slot) {
         if (AvailabilitySlot.OWNER_USER.equals(slot.getOwnerType())) {
             for (User user : data.getUsers()) {
-                if (user.getId().equals(slot.getOwnerId()) && user instanceof PeerMentor mentor) {
+                if (user.getId().equals(slot.getOwnerId()) && user instanceof PeerMentor) {
+                    PeerMentor mentor = (PeerMentor) user;
                     if (mentor.getAvailability().contains(slot)) {
                         return false;
                     }
@@ -566,7 +582,7 @@ public final class DataManager {
      */
     private CsvFile read(Path file, List<String> expectedColumns) {
         if (Files.notExists(file)) {
-            return new CsvFile(List.of(), 0);
+            return new CsvFile(Arrays.asList(), 0);
         }
 
         List<Map<String, String>> rows = new ArrayList<>();
@@ -623,7 +639,8 @@ public final class DataManager {
             }
         }
         for (User user : data.getUsers()) {
-            if (user instanceof PeerMentor mentor) {
+            if (user instanceof PeerMentor) {
+                PeerMentor mentor = (PeerMentor) user;
                 for (AvailabilitySlot slot : mentor.getAvailability()) {
                     observeId(slot.getId());
                 }
@@ -690,6 +707,22 @@ public final class DataManager {
     }
 
     /** One file's rows plus the count of lines that could not be used. */
-    private record CsvFile(List<Map<String, String>> rows, int skipped) {
+    private static final class CsvFile {
+
+        private final List<Map<String, String>> rows;
+        private final int skipped;
+
+        private CsvFile(List<Map<String, String>> rows, int skipped) {
+            this.rows = rows;
+            this.skipped = skipped;
+        }
+
+        private List<Map<String, String>> rows() {
+            return rows;
+        }
+
+        private int skipped() {
+            return skipped;
+        }
     }
 }

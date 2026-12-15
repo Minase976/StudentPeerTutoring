@@ -163,10 +163,15 @@ public final class RegisterController {
     }
 
     private static String label(UserRole role) {
-        return switch (role) {
-            case STUDENT -> "Student";
-            case PEER_MENTOR -> "Peer mentor";
-            case ADMINISTRATOR -> "Administrator";
-        };
+        switch (role) {
+            case STUDENT:
+                return "Student";
+            case PEER_MENTOR:
+                return "Peer mentor";
+            case ADMINISTRATOR:
+                return "Administrator";
+            default:
+                return role.name();
+        }
     }
 }

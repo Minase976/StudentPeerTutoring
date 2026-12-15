@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
@@ -26,6 +25,11 @@ import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.UserRole;
 import edu.sit.tutoring.util.InvalidLoginException;
 import edu.sit.tutoring.util.PasswordUtil;
+import org.junit.jupiter.api.function.Executable;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.nio.file.DirectoryStream;
 
 /**
  * The administrator's two jobs (FR-10, FR-11): the catalogue every picker reads, and the
@@ -76,8 +80,12 @@ class AdminServiceTest {
     void aDuplicateCodeIsRefusedCaseInsensitively() {
         admins.addSubject("CS102", "Databases");
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> admins.addSubject("cs102", "Databases II"));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                admins.addSubject("cs102", "Databases II");
+            }
+        });
 
         assertTrue(refused.getMessage().contains("already"), refused.getMessage());
         assertEquals(1, admins.listSubjects().size(), "a refusal stores nothing");
@@ -87,7 +95,7 @@ class AdminServiceTest {
     void renamingASubjectKeepsItsCodeAndEveryProfileThatNamesIt() {
         admins.addSubject("CS102", "Databases");
         PeerMentor mentor = new PeerMentor("U-0002", "Bilal Khan", "bilal",
-                "bilal@student.sit.edu", "salt", "hash", true, JOINED, Set.of("CS102"), List.of());
+                "bilal@student.sit.edu", "salt", "hash", true, JOINED, new HashSet<>(Arrays.asList("CS102")), Arrays.asList());
         manager.getData().addUser(mentor);
         manager.saveUsers();
 
@@ -95,7 +103,7 @@ class AdminServiceTest {
 
         assertEquals("Database Systems", admins.listSubjects().get(0).getName());
         assertEquals("CS102", admins.listSubjects().get(0).getCode());
-        assertEquals(Set.of("CS102"), mentor.getMentorSubjects(),
+        assertEquals(new HashSet<>(Arrays.asList("CS102")), mentor.getMentorSubjects(),
                 "a rename changes the label, never the key a profile stores");
 
         assertEquals("Database Systems",
@@ -104,15 +112,19 @@ class AdminServiceTest {
 
     @Test
     void renamingAnUnknownSubjectIsRefused() {
-        assertThrows(IllegalArgumentException.class,
-                () -> admins.renameSubject("CS999", "Nothing"));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                admins.renameSubject("CS999", "Nothing");
+            }
+        });
     }
 
     // ------------------------------------------------------------------ users
 
     @Test
     void aDeactivatedAccountCannotSignInUntilItIsReactivated() {
-        User chen = manager.getData().findByUsername("chen").orElseThrow();
+        User chen = manager.getData().findByUsername("chen");
         // A second administrator, so the last-active rule does not answer the question this
         // test is asking.
         manager.getData().addUser(administrator("U-0101", "mei"));
@@ -123,13 +135,20 @@ class AdminServiceTest {
 
         admins.setActive(chen, false);
 
-        InvalidLoginException refused = assertThrows(InvalidLoginException.class,
-                () -> auth.login("chen", PASSWORD.toCharArray()));
+        InvalidLoginException refused = assertThrows(InvalidLoginException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.login("chen", PASSWORD.toCharArray());
+            }
+        });
         assertTrue(refused.getMessage().contains("deactivated"), refused.getMessage());
 
-        assertThrows(InvalidLoginException.class,
-                () -> new AuthService(reopenedStore()).login("chen", PASSWORD.toCharArray()),
-                "the flag is on disk, not only in memory");
+        assertThrows(InvalidLoginException.class, new Executable() {
+            @Override
+            public void execute() {
+                new AuthService(reopenedStore()).login("chen", PASSWORD.toCharArray());
+            }
+        }, "the flag is on disk, not only in memory");
 
         admins.setActive(chen, true);
         assertEquals(chen, auth.login("chen", PASSWORD.toCharArray()));
@@ -137,7 +156,7 @@ class AdminServiceTest {
 
     @Test
     void theLastActiveAdministratorCannotBeDeactivated() {
-        User chen = manager.getData().findByUsername("chen").orElseThrow();
+        User chen = manager.getData().findByUsername("chen");
         User mei = administrator("U-0101", "mei");
         manager.getData().addUser(mei);
         manager.saveUsers();
@@ -145,8 +164,12 @@ class AdminServiceTest {
         admins.setActive(chen, false);
         assertFalse(chen.isActive());
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> admins.setActive(mei, false));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                admins.setActive(mei, false);
+            }
+        });
 
         assertTrue(refused.getMessage().contains("last active administrator"), refused.getMessage());
         assertTrue(mei.isActive(), "the refusal must leave the account usable");
@@ -154,22 +177,29 @@ class AdminServiceTest {
 
     @Test
     void anAccountThatIsNotInTheStoreIsRefused() {
-        assertThrows(IllegalArgumentException.class,
-                () -> admins.setActive(administrator("U-9999", "ghost"), false));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                admins.setActive(administrator("U-9999", "ghost"), false);
+            }
+        });
     }
 
     @Test
     void theUserListIsGroupedByRoleThenByUsername() {
         manager.getData().addUser(new Student("U-0002", "Zara Idris", "zara",
                 "zara@student.sit.edu", "salt", "hash", true, JOINED, "BSc IT", 1,
-                List.of(), List.of()));
+                Arrays.asList(), Arrays.asList()));
         manager.getData().addUser(new PeerMentor("U-0003", "Bilal Khan", "bilal",
-                "bilal@student.sit.edu", "salt", "hash", true, JOINED, List.of(), List.of()));
+                "bilal@student.sit.edu", "salt", "hash", true, JOINED, Arrays.asList(), Arrays.asList()));
         manager.saveUsers();
 
-        List<UserRole> roles = admins.listUsers().stream().map(User::getRole).toList();
+        List<UserRole> roles = new ArrayList<>();
+        for (User user : admins.listUsers()) {
+            roles.add(user.getRole());
+        }
 
-        assertEquals(List.of(UserRole.STUDENT, UserRole.PEER_MENTOR, UserRole.ADMINISTRATOR), roles);
+        assertEquals(Arrays.asList(UserRole.STUDENT, UserRole.PEER_MENTOR, UserRole.ADMINISTRATOR), roles);
         assertEquals("zara", admins.listUsers().get(0).getUsername());
     }
 
@@ -188,13 +218,24 @@ class AdminServiceTest {
     }
 
     private static void deleteQuietly(Path folder) throws IOException {
+        deleteTree(folder);
+    }
+
+
+    private static void deleteTree(Path folder) throws IOException {
         if (Files.notExists(folder)) {
             return;
         }
-        try (var entries = Files.walk(folder)) {
-            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(entry);
+        if (Files.isDirectory(folder)) {
+            DirectoryStream<Path> children = Files.newDirectoryStream(folder);
+            try {
+                for (Path child : children) {
+                    deleteTree(child);
+                }
+            } finally {
+                children.close();
             }
         }
+        Files.deleteIfExists(folder);
     }
 }

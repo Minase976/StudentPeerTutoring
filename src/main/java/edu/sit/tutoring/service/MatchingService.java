@@ -3,7 +3,6 @@ package edu.sit.tutoring.service;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -62,7 +61,11 @@ public final class MatchingService {
 
         List<MatchResult> matches = new ArrayList<>();
         for (User user : manager.getData().getUsers()) {
-            if (!(user instanceof PeerMentor mentor) || !mentor.isActive()) {
+            if (!(user instanceof PeerMentor)) {
+                continue;
+            }
+            PeerMentor mentor = (PeerMentor) user;
+            if (!mentor.isActive()) {
                 continue;
             }
             if (!teaches(mentor.getMentorSubjects(), code)) {
@@ -104,8 +107,11 @@ public final class MatchingService {
 
         List<MatchResult> matches = new ArrayList<>();
         for (User user : manager.getData().getUsers()) {
-            if (!(user instanceof Student student) || student.getId().equals(me.getId())
-                    || !student.isActive()) {
+            if (!(user instanceof Student)) {
+                continue;
+            }
+            Student student = (Student) user;
+            if (student.getId().equals(me.getId()) || !student.isActive()) {
                 continue;
             }
             if (!teaches(student.getTeachSubjects(), code)) {
@@ -113,7 +119,8 @@ public final class MatchingService {
             }
 
             int shared = 0;
-            if (me instanceof Student mine) {
+            if (me instanceof Student) {
+                Student mine = (Student) me;
                 for (String subject : mine.getTeachSubjects()) {
                     if (student.getTeachSubjects().contains(subject)) {
                         shared++;
@@ -136,9 +143,28 @@ public final class MatchingService {
 
     /** Highest score first, then by id: a total order, so two runs agree exactly. */
     private static List<MatchResult> ranked(List<MatchResult> matches) {
-        matches.sort(Comparator.comparingInt(MatchResult::score).reversed()
-                .thenComparing(MatchResult::userId));
+        for (int i = 0; i < matches.size() - 1; i++) {
+            int first = i;
+            for (int j = i + 1; j < matches.size(); j++) {
+                if (comesFirst(matches.get(j), matches.get(first))) {
+                    first = j;
+                }
+            }
+            if (first != i) {
+                MatchResult held = matches.get(i);
+                matches.set(i, matches.get(first));
+                matches.set(first, held);
+            }
+        }
         return List.copyOf(matches);
+    }
+
+    /** Higher score first; two equal scores fall back to the smaller user id. */
+    private static boolean comesFirst(MatchResult left, MatchResult right) {
+        if (left.score() != right.score()) {
+            return left.score() > right.score();
+        }
+        return left.userId().compareTo(right.userId()) < 0;
     }
 
     private static boolean teaches(Set<String> subjects, String code) {

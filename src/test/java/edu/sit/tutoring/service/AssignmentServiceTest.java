@@ -10,7 +10,6 @@ import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.Comparator;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -28,6 +27,9 @@ import edu.sit.tutoring.model.TutoringRequest;
 import edu.sit.tutoring.model.enums.RequestStatus;
 import edu.sit.tutoring.model.enums.SpaceType;
 import edu.sit.tutoring.util.SpaceFullException;
+import org.junit.jupiter.api.function.Executable;
+import java.util.Arrays;
+import java.nio.file.DirectoryStream;
 
 /**
  * Assignment (D16): the suggestion is the first free space in search order, and one request
@@ -54,10 +56,10 @@ class AssignmentServiceTest {
         manager.loadAll();
 
         amina = new Student("U-0001", "Amina Yusuf", "amina", "amina@student.sit.edu",
-                "salt", "hash", true, TODAY, "BSc Computing", 2, List.of(), List.of());
+                "salt", "hash", true, TODAY, "BSc Computing", 2, Arrays.asList(), Arrays.asList());
         manager.getData().addUser(amina);
         manager.getData().addUser(new PeerMentor("U-0002", "Bilal Khan", "bilal",
-                "bilal@student.sit.edu", "salt", "hash", true, TODAY, List.of("CS102"), List.of()));
+                "bilal@student.sit.edu", "salt", "hash", true, TODAY, Arrays.asList("CS102"), Arrays.asList()));
 
         small = space("SP-001", "Huddle 2", 4);
         large = space("SP-002", "Hall", 30);
@@ -88,8 +90,12 @@ class AssignmentServiceTest {
         new ReservationService(manager).createReservation(amina, "RQ-0001", "SP-001",
                 MONDAY, TEN, ELEVEN);
 
-        SpaceFullException refused = assertThrows(SpaceFullException.class,
-                () -> assignment.suggestSpace("RQ-0001", MONDAY.plusDays(1), TEN, ELEVEN));
+        SpaceFullException refused = assertThrows(SpaceFullException.class, new Executable() {
+            @Override
+            public void execute() {
+                assignment.suggestSpace("RQ-0001", MONDAY.plusDays(1), TEN, ELEVEN);
+            }
+        });
 
         assertTrue(refused.getMessage().contains("No space"), refused.getMessage());
     }
@@ -107,8 +113,12 @@ class AssignmentServiceTest {
     void assigningTwiceIsRefusedWithTheExistingReservation() {
         assignment.assign(amina, "RQ-0001", "SP-001", MONDAY, TEN, ELEVEN);
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> assignment.assign(amina, "RQ-0001", "SP-002", MONDAY, TEN, ELEVEN));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                assignment.assign(amina, "RQ-0001", "SP-002", MONDAY, TEN, ELEVEN);
+            }
+        });
 
         assertTrue(refused.getMessage().contains("already has a space"), refused.getMessage());
         assertEquals(1, manager.getData().getReservations().size());
@@ -116,34 +126,53 @@ class AssignmentServiceTest {
 
     @Test
     void aPendingRequestCannotBeAssigned() {
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> assignment.assign(amina, "RQ-0002", "SP-001", MONDAY, TEN, ELEVEN));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                assignment.assign(amina, "RQ-0002", "SP-001", MONDAY, TEN, ELEVEN);
+            }
+        });
 
         assertTrue(refused.getMessage().contains("accepted"), refused.getMessage());
     }
 
     @Test
     void anUnknownRequestIsRefused() {
-        assertThrows(IllegalArgumentException.class,
-                () -> assignment.suggestSpace("RQ-9999", MONDAY, TEN, ELEVEN));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                assignment.suggestSpace("RQ-9999", MONDAY, TEN, ELEVEN);
+            }
+        });
     }
 
     // ------------------------------------------------------------------ helpers
 
     private static StudySpace space(String id, String name, int capacity) {
         return new StudySpace(id, name, "Block A", capacity, SpaceType.HUDDLE_SPACE, true,
-                List.of(new AvailabilitySlot("SL-" + id.substring(3), AvailabilitySlot.OWNER_SPACE,
+                Arrays.asList(new AvailabilitySlot("SL-" + id.substring(3), AvailabilitySlot.OWNER_SPACE,
                         id, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))));
     }
 
     private static void deleteQuietly(Path folder) throws IOException {
+        deleteTree(folder);
+    }
+
+
+    private static void deleteTree(Path folder) throws IOException {
         if (Files.notExists(folder)) {
             return;
         }
-        try (var entries = Files.walk(folder)) {
-            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(entry);
+        if (Files.isDirectory(folder)) {
+            DirectoryStream<Path> children = Files.newDirectoryStream(folder);
+            try {
+                for (Path child : children) {
+                    deleteTree(child);
+                }
+            } finally {
+                children.close();
             }
         }
+        Files.deleteIfExists(folder);
     }
 }

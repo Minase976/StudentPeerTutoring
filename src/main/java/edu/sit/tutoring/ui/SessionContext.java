@@ -1,7 +1,6 @@
 package edu.sit.tutoring.ui;
 
 import java.util.Objects;
-import java.util.Optional;
 
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.UserRole;
@@ -53,8 +52,9 @@ public final class SessionContext {
         return currentUser != null;
     }
 
-    public Optional<User> currentUser() {
-        return Optional.ofNullable(currentUser);
+    /** @return the signed-in account, or {@code null} when nobody is signed in */
+    public User currentUser() {
+        return currentUser;
     }
 
     /**

@@ -2,6 +2,7 @@ package edu.sit.tutoring.ui.controller;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import edu.sit.tutoring.model.Administrator;
@@ -63,9 +64,10 @@ public final class ProfileController {
         emailField.setText(user.getEmail());
         showIdentity(user);
 
-        List<String> catalogue = profileService.listSubjects().stream()
-                .map(Subject::getCode)
-                .toList();
+        List<String> catalogue = new ArrayList<>();
+        for (Subject subject : profileService.listSubjects()) {
+            catalogue.add(subject.getCode());
+        }
 
         boolean student = user instanceof Student;
         boolean mentor = user instanceof PeerMentor;
@@ -73,10 +75,10 @@ public final class ProfileController {
         show(studentPanel, student);
         show(mentorPanel, mentor);
 
-        if (user instanceof Student account) {
-            bindStudentPickers(account, catalogue);
-        } else if (user instanceof PeerMentor account) {
-            bindMentorPanel(account, catalogue);
+        if (user instanceof Student) {
+            bindStudentPickers((Student) user, catalogue);
+        } else if (user instanceof PeerMentor) {
+            bindMentorPanel((PeerMentor) user, catalogue);
         }
     }
 
@@ -184,13 +186,16 @@ public final class ProfileController {
                 .append("Account: ").append(user.getId()).append('\n')
                 .append("Member since: ").append(user.getCreatedAt());
 
-        if (user instanceof Student student) {
+        if (user instanceof Student) {
+            Student student = (Student) user;
             text.append('\n').append("Programme: ").append(student.getProgram())
                     .append(" · Year ").append(student.getYearOfStudy());
-        } else if (user instanceof PeerMentor mentor) {
+        } else if (user instanceof PeerMentor) {
+            PeerMentor mentor = (PeerMentor) user;
             text.append('\n').append("Mentoring: ").append(mentor.getMentorSubjects().isEmpty()
                     ? "no subjects yet" : String.join(", ", mentor.getMentorSubjects()));
-        } else if (user instanceof Administrator administrator) {
+        } else if (user instanceof Administrator) {
+            Administrator administrator = (Administrator) user;
             text.append('\n').append("Title: ").append(administrator.getStaffTitle().isBlank()
                     ? "Administrator" : administrator.getStaffTitle());
         }

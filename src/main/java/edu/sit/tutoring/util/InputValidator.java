@@ -70,10 +70,23 @@ public final class InputValidator {
             return missing;
         }
         String trimmed = value.trim();
-        if (trimmed.chars().anyMatch(Character::isWhitespace)) {
+        if (hasWhitespace(trimmed)) {
             return USERNAME_HAS_SPACES;
         }
         return trimmed.length() > MAX_USERNAME_LENGTH ? USERNAME_TOO_LONG : null;
+    }
+
+    /** True when the text holds a space or any other whitespace character. */
+    public static boolean hasWhitespace(String value) {
+        if (value == null) {
+            return false;
+        }
+        for (int i = 0; i < value.length(); i++) {
+            if (Character.isWhitespace(value.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static String emailProblem(String value) {

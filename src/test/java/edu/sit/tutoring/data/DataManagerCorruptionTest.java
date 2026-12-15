@@ -2,17 +2,18 @@ package edu.sit.tutoring.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.nio.file.DirectoryStream;
 
 /**
  * A hand-edited file must not stop the application (R4, NFR-06).
@@ -62,7 +63,7 @@ class DataManagerCorruptionTest {
         DataManager manager = load();
 
         assertEquals(1, manager.getData().getUsers().size());
-        assertTrue(manager.getData().findByUsername("zara").isEmpty());
+        assertNull(manager.getData().findByUsername("zara"));
     }
 
     @Test
@@ -86,7 +87,7 @@ class DataManagerCorruptionTest {
         DataManager manager = load();
 
         assertEquals(1, manager.getData().getUsers().size());
-        assertEquals("U-0001", manager.getData().findByUsername("amina").orElseThrow().getId());
+        assertEquals("U-0001", manager.getData().findByUsername("amina").getId());
         assertEquals(1, manager.loadAll());
     }
 
@@ -134,13 +135,24 @@ class DataManagerCorruptionTest {
     }
 
     private static void deleteQuietly(Path folder) throws IOException {
+        deleteTree(folder);
+    }
+
+
+    private static void deleteTree(Path folder) throws IOException {
         if (Files.notExists(folder)) {
             return;
         }
-        try (var entries = Files.walk(folder)) {
-            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(entry);
+        if (Files.isDirectory(folder)) {
+            DirectoryStream<Path> children = Files.newDirectoryStream(folder);
+            try {
+                for (Path child : children) {
+                    deleteTree(child);
+                }
+            } finally {
+                children.close();
             }
         }
+        Files.deleteIfExists(folder);
     }
 }

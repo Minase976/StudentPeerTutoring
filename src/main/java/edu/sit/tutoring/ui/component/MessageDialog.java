@@ -1,7 +1,5 @@
 package edu.sit.tutoring.ui.component;
 
-import java.util.Optional;
-
 import javafx.geometry.Insets;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -18,15 +16,16 @@ import javafx.scene.layout.VBox;
  * real dialog rather than a screen because the message belongs to one action — a screen
  * would lose the match the person just chose.
  *
- * <p>{@link #ask} returns {@link Optional#empty()} when the dialog is cancelled, so the
- * caller cannot mistake "closed the window" for "sent an empty message".
+ * <p>{@link #ask} returns {@code null} when the dialog is cancelled, so the caller cannot
+ * mistake "closed the window" for "sent an empty message".
  */
 public final class MessageDialog {
 
     private MessageDialog() {
     }
 
-    public static Optional<String> ask(String header, String content, int maxLength) {
+    /** @return the typed message, or {@code null} when the dialog was cancelled */
+    public static String ask(String header, String content, int maxLength) {
         Dialog<String> dialog = new Dialog<>();
         dialog.setTitle("Send request");
         dialog.setHeaderText(header);
@@ -57,6 +56,10 @@ public final class MessageDialog {
         dialog.getDialogPane().getButtonTypes().setAll(send, cancel);
 
         dialog.setResultConverter(button -> button == send ? area.getText() : null);
-        return dialog.showAndWait();
+        java.util.Optional<String> result = dialog.showAndWait();
+        if (result.isPresent()) {
+            return result.get();
+        }
+        return null;
     }
 }

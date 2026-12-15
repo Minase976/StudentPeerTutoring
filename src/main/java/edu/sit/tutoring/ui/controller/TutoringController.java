@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import edu.sit.tutoring.model.TutoringRequest;
 import edu.sit.tutoring.model.User;
@@ -88,7 +87,29 @@ public final class TutoringController {
     @FXML private TableColumn<RequestRow, String> historyDateColumn;
 
     /** One request as a table sees it: who it is with, and what came of it. */
-    private record RequestRow(TutoringRequest request, String counterpart, String direction) {
+    private static final class RequestRow {
+
+        private final TutoringRequest request;
+        private final String counterpart;
+        private final String direction;
+
+        private RequestRow(TutoringRequest request, String counterpart, String direction) {
+            this.request = request;
+            this.counterpart = counterpart;
+            this.direction = direction;
+        }
+
+        private TutoringRequest request() {
+            return request;
+        }
+
+        private String counterpart() {
+            return counterpart;
+        }
+
+        private String direction() {
+            return direction;
+        }
     }
 
     public TutoringController(SceneNavigator navigator) {
@@ -100,8 +121,11 @@ public final class TutoringController {
         User me = navigator.getSession().requireUser();
         sidebar.bind(navigator, me.getRole(), SceneNavigator.TUTORING);
 
-        matchSubjectBox.getItems().setAll(profiles.listSubjects().stream()
-                .map(subject -> subject.getCode()).toList());
+        List<String> codes = new ArrayList<>();
+        for (edu.sit.tutoring.model.Subject subject : profiles.listSubjects()) {
+            codes.add(subject.getCode());
+        }
+        matchSubjectBox.getItems().setAll(codes);
 
         matchDayBox.getItems().add("Any day");
         for (DayOfWeek day : DayOfWeek.values()) {
@@ -162,16 +186,19 @@ public final class TutoringController {
         }
 
         String subject = matchSubjectBox.getValue();
-        Optional<String> message = MessageDialog.ask(
+        String message = MessageDialog.ask(
                 "To " + selected.fullName(), "", MAX_MESSAGE_LENGTH);
-        if (message.isEmpty()) {
+        if (message == null) {
             return;
         }
+        final String typed = message;
 
         run(() -> {
-            User target = requests.findUser(selected.userId()).orElseThrow(() ->
-                    new IllegalArgumentException("That account is no longer in the list."));
-            requests.createRequest(me, target, subject, message.get());
+            User target = requests.findUser(selected.userId());
+            if (target == null) {
+                throw new IllegalArgumentException("That account is no longer in the list.");
+            }
+            requests.createRequest(me, target, subject, typed);
         }, () -> refreshLists(me), "Request sent to " + selected.fullName() + ".");
     }
 
@@ -305,11 +332,16 @@ public final class TutoringController {
     }
 
     private static String roleLabel(MatchResult result) {
-        return switch (result.role()) {
-            case STUDENT -> "Student";
-            case PEER_MENTOR -> "Peer mentor";
-            case ADMINISTRATOR -> "Administrator";
-        };
+        switch (result.role()) {
+            case STUDENT:
+                return "Student";
+            case PEER_MENTOR:
+                return "Peer mentor";
+            case ADMINISTRATOR:
+                return "Administrator";
+            default:
+                return result.role().name();
+        }
     }
 
     private static String dateText(LocalDate date) {

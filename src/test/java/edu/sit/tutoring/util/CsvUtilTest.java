@@ -17,24 +17,24 @@ class CsvUtilTest {
     @Test
     void plainFieldsAreWrittenWithoutQuotes() {
         assertEquals("Amina Yusuf,amina,CS102",
-                CsvUtil.formatLine(List.of("Amina Yusuf", "amina", "CS102")));
+                CsvUtil.formatLine(Arrays.asList("Amina Yusuf", "amina", "CS102")));
     }
 
     @Test
     void fieldsContainingCommasAreQuoted() {
         assertEquals("\"Library, Level 3\",6",
-                CsvUtil.formatLine(List.of("Library, Level 3", "6")));
+                CsvUtil.formatLine(Arrays.asList("Library, Level 3", "6")));
     }
 
     @Test
     void quotesAreDoubledInsideQuotedFields() {
         assertEquals("\"He said \"\"hello\"\"\",x",
-                CsvUtil.formatLine(List.of("He said \"hello\"", "x")));
+                CsvUtil.formatLine(Arrays.asList("He said \"hello\"", "x")));
     }
 
     @Test
     void lineBreaksBecomeSpacesSoOneRecordStaysOneLine() {
-        String line = CsvUtil.formatLine(List.of("first\nsecond\r\nthird", "x"));
+        String line = CsvUtil.formatLine(Arrays.asList("first\nsecond\r\nthird", "x"));
 
         assertEquals("first second third,x", line);
         assertFalse(line.contains("\n"));
@@ -47,30 +47,30 @@ class CsvUtilTest {
 
     @Test
     void parsingUndoesQuoting() {
-        List<String> fields = List.of("Yusuf, Amina", "He said \"hi\"", "MATH101");
+        List<String> fields = Arrays.asList("Yusuf, Amina", "He said \"hi\"", "MATH101");
 
         assertEquals(fields, CsvUtil.parseLine(CsvUtil.formatLine(fields)));
     }
 
     @Test
     void emptyFieldsSurviveTheRoundTrip() {
-        List<String> fields = List.of("", "b", "");
+        List<String> fields = Arrays.asList("", "b", "");
 
         assertEquals(fields, CsvUtil.parseLine(CsvUtil.formatLine(fields)));
     }
 
     @Test
     void trailingEmptyFieldIsKept() {
-        assertEquals(List.of("a", "b", ""), CsvUtil.parseLine("a,b,"));
+        assertEquals(Arrays.asList("a", "b", ""), CsvUtil.parseLine("a,b,"));
     }
 
     @Test
     void blankLineIsOneEmptyField() {
-        assertEquals(List.of(""), CsvUtil.parseLine(""));
+        assertEquals(Arrays.asList(""), CsvUtil.parseLine(""));
     }
 
     @Test
     void strayQuoteInsideAFieldIsReadAsTextNotAsAnError() {
-        assertEquals(List.of("5\" screen"), CsvUtil.parseLine("5\" screen"));
+        assertEquals(Arrays.asList("5\" screen"), CsvUtil.parseLine("5\" screen"));
     }
 }

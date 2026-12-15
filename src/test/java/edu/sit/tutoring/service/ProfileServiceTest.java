@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
@@ -23,6 +22,11 @@ import edu.sit.tutoring.model.Student;
 import edu.sit.tutoring.model.Subject;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.UserRole;
+import org.junit.jupiter.api.function.Executable;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.nio.file.DirectoryStream;
 
 /**
  * A person edits only what is theirs (FR-05–FR-08): the contact block persists across a
@@ -50,11 +54,11 @@ class ProfileServiceTest {
         manager.getData().addSubject(new Subject("IS310", "Systems Analysis"));
 
         student = new Student("U-0001", "Amina Yusuf", "amina", "amina@student.sit.edu",
-                "salt", "hash", true, JOINED, "BSc Computing", 2, List.of(), List.of());
+                "salt", "hash", true, JOINED, "BSc Computing", 2, Arrays.asList(), Arrays.asList());
         manager.getData().addUser(student);
 
         mentor = new PeerMentor("U-0002", "Bilal Khan", "bilal", "bilal@student.sit.edu",
-                "salt", "hash", true, JOINED, List.of(), List.of());
+                "salt", "hash", true, JOINED, Arrays.asList(), Arrays.asList());
         manager.getData().addUser(mentor);
 
         manager.saveUsers();
@@ -77,7 +81,7 @@ class ProfileServiceTest {
         assertTrue(Files.readString(new DataPaths(ROOT).usersFile())
                 .contains("amina.y@student.sit.edu"), "the new address should be on disk");
 
-        User reloaded = reopenedStore().getData().findByUsername("amina").orElseThrow();
+        User reloaded = reopenedStore().getData().findByUsername("amina");
         assertEquals("Amina Y. Yusuf", reloaded.getFullName());
         assertEquals("amina.y@student.sit.edu", reloaded.getEmail());
     }
@@ -91,8 +95,12 @@ class ProfileServiceTest {
         };
 
         for (String[] attempt : refusals) {
-            assertThrows(IllegalArgumentException.class,
-                    () -> profiles.updateContact(student, attempt[0], attempt[1]));
+            assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                profiles.updateContact(student, attempt[0], attempt[1]);
+            }
+        });
         }
 
         assertEquals("Amina Yusuf", student.getFullName());
@@ -115,22 +123,30 @@ class ProfileServiceTest {
     void aMentorSubjectIsStoredInTheCatalogueSpellingAndSurvivesARestart() {
         profiles.addMentorSubject(mentor, "cs102");
 
-        assertEquals(Set.of("CS102"), mentor.getMentorSubjects());
+        assertEquals(new HashSet<>(Arrays.asList("CS102")), mentor.getMentorSubjects());
 
         PeerMentor reloaded = (PeerMentor) reopenedStore().getData()
-                .findByUsername("bilal").orElseThrow();
-        assertEquals(Set.of("CS102"), reloaded.getMentorSubjects());
+                .findByUsername("bilal");
+        assertEquals(new HashSet<>(Arrays.asList("CS102")), reloaded.getMentorSubjects());
     }
 
     @Test
     void aSubjectOutsideTheCatalogueIsRefusedAndSoIsADuplicate() {
-        IllegalArgumentException unknown = assertThrows(IllegalArgumentException.class,
-                () -> profiles.addMentorSubject(mentor, "CS999"));
+        IllegalArgumentException unknown = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                profiles.addMentorSubject(mentor, "CS999");
+            }
+        });
         assertTrue(unknown.getMessage().contains("catalogue"), unknown.getMessage());
 
         profiles.addMentorSubject(mentor, "CS102");
-        assertThrows(IllegalArgumentException.class,
-                () -> profiles.addMentorSubject(mentor, "CS102"));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                profiles.addMentorSubject(mentor, "CS102");
+            }
+        });
 
         assertEquals(1, mentor.getMentorSubjects().size());
     }
@@ -140,28 +156,35 @@ class ProfileServiceTest {
         profiles.addTeachSubject(student, "MA201");
         profiles.addLearnSubject(student, "CS102");
 
-        assertEquals(Set.of("MA201"), student.getTeachSubjects());
-        assertEquals(Set.of("CS102"), student.getLearnSubjects());
+        assertEquals(new HashSet<>(Arrays.asList("MA201")), student.getTeachSubjects());
+        assertEquals(new HashSet<>(Arrays.asList("CS102")), student.getLearnSubjects());
 
         profiles.removeTeachSubject(student, "MA201");
 
         assertTrue(student.getTeachSubjects().isEmpty());
-        assertEquals(Set.of("CS102"), student.getLearnSubjects(),
+        assertEquals(new HashSet<>(Arrays.asList("CS102")), student.getLearnSubjects(),
                 "removing from one list must not touch the other");
     }
 
     @Test
     void removingASubjectThatIsNotListedIsRefused() {
-        assertThrows(IllegalArgumentException.class,
-                () -> profiles.removeMentorSubject(mentor, "CS102"));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                profiles.removeMentorSubject(mentor, "CS102");
+            }
+        });
         assertTrue(mentor.getMentorSubjects().isEmpty());
     }
 
     @Test
     void theCatalogueIsListedInCodeOrder() {
-        List<String> codes = profiles.listSubjects().stream().map(Subject::getCode).toList();
+        List<String> codes = new ArrayList<>();
+        for (Subject subject : profiles.listSubjects()) {
+            codes.add(subject.getCode());
+        }
 
-        assertEquals(List.of("CS102", "IS310", "MA201"), codes);
+        assertEquals(Arrays.asList("CS102", "IS310", "MA201"), codes);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -173,13 +196,24 @@ class ProfileServiceTest {
     }
 
     private static void deleteQuietly(Path folder) throws IOException {
+        deleteTree(folder);
+    }
+
+
+    private static void deleteTree(Path folder) throws IOException {
         if (Files.notExists(folder)) {
             return;
         }
-        try (var entries = Files.walk(folder)) {
-            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(entry);
+        if (Files.isDirectory(folder)) {
+            DirectoryStream<Path> children = Files.newDirectoryStream(folder);
+            try {
+                for (Path child : children) {
+                    deleteTree(child);
+                }
+            } finally {
+                children.close();
             }
         }
+        Files.deleteIfExists(folder);
     }
 }

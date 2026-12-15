@@ -14,6 +14,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import edu.sit.tutoring.model.enums.SpaceType;
+import org.junit.jupiter.api.function.Executable;
+import java.util.Arrays;
 
 /**
  * Boundary tests for the weekly availability window (blueprint risk R5).
@@ -82,8 +84,12 @@ class AvailabilitySlotTest {
     @Test
     @DisplayName("A window that ends before it starts cannot be constructed")
     void reversedWindowIsRejected() {
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> slot("SL-0001", "11:00", "09:00"));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                slot("SL-0001", "11:00", "09:00");
+            }
+        });
 
         assertTrue(error.getMessage().contains("must be before"));
     }
@@ -91,7 +97,12 @@ class AvailabilitySlotTest {
     @Test
     @DisplayName("A zero-length window is rejected as well")
     void emptyWindowIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> slot("SL-0001", "09:00", "09:00"));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                slot("SL-0001", "09:00", "09:00");
+            }
+        });
     }
 
     @Test
@@ -99,7 +110,7 @@ class AvailabilitySlotTest {
     void spaceSlotMustCoverTheWholeBooking() {
         StudySpace room = new StudySpace("SP-001", "B2-14", "Block B, level 2", 6,
                 SpaceType.CLASSROOM, true,
-                List.of(slot("SL-0009", "09:00", "12:00")));
+                Arrays.asList(slot("SL-0009", "09:00", "12:00")));
 
         LocalDate monday = LocalDate.of(2026, 11, 30);
         LocalDate tuesday = monday.plusDays(1);

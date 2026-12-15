@@ -398,7 +398,11 @@ public final class AdminDashboardController {
 
     private void refreshSlots() {
         StudySpace space = slotSpaceBox.getValue();
-        slotList.getItems().setAll(space == null ? List.of() : spaceService.listSlotsFor(space));
+        if (space == null) {
+            slotList.getItems().clear();
+        } else {
+            slotList.getItems().setAll(spaceService.listSlotsFor(space));
+        }
     }
 
     private StudySpace requireSlotSpace() {

@@ -29,7 +29,29 @@ import edu.sit.tutoring.model.enums.RequestStatus;
 public final class DashboardService {
 
     /** One card: a number, what it counts, and a line of context. */
-    public record Card(String value, String label, String hint) {
+    public static final class Card {
+
+        private final String value;
+        private final String label;
+        private final String hint;
+
+        public Card(String value, String label, String hint) {
+            this.value = value;
+            this.label = label;
+            this.hint = hint;
+        }
+
+        public String value() {
+            return value;
+        }
+
+        public String label() {
+            return label;
+        }
+
+        public String hint() {
+            return hint;
+        }
     }
 
     private final DataManager manager;
@@ -50,11 +72,16 @@ public final class DashboardService {
 
     public List<Card> cardsFor(User user) {
         Objects.requireNonNull(user, "user");
-        return switch (user.getRole()) {
-            case STUDENT -> studentCards(user);
-            case PEER_MENTOR -> mentorCards(user);
-            case ADMINISTRATOR -> adminCards();
-        };
+        switch (user.getRole()) {
+            case STUDENT:
+                return studentCards(user);
+            case PEER_MENTOR:
+                return mentorCards(user);
+            case ADMINISTRATOR:
+                return adminCards();
+            default:
+                throw new IllegalArgumentException("Unknown role " + user.getRole());
+        }
     }
 
     // ------------------------------------------------------------------ student
@@ -85,7 +112,11 @@ public final class DashboardService {
             }
         }
 
-        int learning = user instanceof Student student ? student.getLearnSubjects().size() : 0;
+        int learning = 0;
+        if (user instanceof Student) {
+            Student student = (Student) user;
+            learning = student.getLearnSubjects().size();
+        }
 
         List<Card> cards = new ArrayList<>();
         cards.add(card(openSent, "Requests waiting", "Sent and not answered yet"));
@@ -127,7 +158,10 @@ public final class DashboardService {
             }
         }
 
-        PeerMentor mentor = user instanceof PeerMentor peerMentor ? peerMentor : null;
+        PeerMentor mentor = null;
+        if (user instanceof PeerMentor) {
+            mentor = (PeerMentor) user;
+        }
         int subjects = mentor == null ? 0 : mentor.getMentorSubjects().size();
         int windows = mentor == null ? 0 : mentor.getAvailability().size();
 

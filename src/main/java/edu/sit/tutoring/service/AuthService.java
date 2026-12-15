@@ -1,7 +1,7 @@
 package edu.sit.tutoring.service;
 
 import java.time.LocalDate;
-import java.util.List;
+import java.util.ArrayList;
 import java.util.Objects;
 
 import edu.sit.tutoring.data.DataManager;
@@ -65,7 +65,7 @@ public final class AuthService {
         InputValidator.requirePassword(password);
 
         // Case-insensitive because the store's index is: "Amina" and "amina" are one account.
-        if (manager.getData().findByUsername(account).isPresent()) {
+        if (manager.getData().findByUsername(account) != null) {
             throw new IllegalArgumentException(
                     "That username is already taken. Try another one.");
         }
@@ -75,18 +75,26 @@ public final class AuthService {
         String id = manager.nextId(DataManager.ID_USER);
         LocalDate today = LocalDate.now();
 
-        User user = switch (role) {
-            case STUDENT -> new Student(id, name, account, address, salt, hash, true, today,
-                    InputValidator.requireText(program, InputValidator.PROGRAM_REQUIRED),
-                    InputValidator.requireYear(yearOfStudy),
-                    List.of(), List.of());
-            case PEER_MENTOR -> new PeerMentor(id, name, account, address, salt, hash, true,
-                    today, List.of(), null);
+        User user;
+        switch (role) {
+            case STUDENT:
+                user = new Student(id, name, account, address, salt, hash, true, today,
+                        InputValidator.requireText(program, InputValidator.PROGRAM_REQUIRED),
+                        InputValidator.requireYear(yearOfStudy),
+                        new ArrayList<>(), new ArrayList<>());
+                break;
+            case PEER_MENTOR:
+                user = new PeerMentor(id, name, account, address, salt, hash, true,
+                        today, new ArrayList<>(), null);
+                break;
             // Not a self-service role: an administrator deactivates accounts and edits the
             // catalogue, so letting anyone tick "Administrator" would hand out that power.
-            case ADMINISTRATOR -> throw new IllegalArgumentException(
-                    "Administrator accounts are created by the school, not from this form.");
-        };
+            case ADMINISTRATOR:
+                throw new IllegalArgumentException(
+                        "Administrator accounts are created by the school, not from this form.");
+            default:
+                throw new IllegalArgumentException("Unknown role " + role);
+        }
 
         manager.getData().addUser(user);
         manager.saveUsers();
@@ -105,7 +113,10 @@ public final class AuthService {
             throw new InvalidLoginException();
         }
 
-        User user = manager.getData().findByUsername(username).orElseThrow(InvalidLoginException::new);
+        User user = manager.getData().findByUsername(username);
+        if (user == null) {
+            throw new InvalidLoginException();
+        }
 
         // verify() also covers corrupt stored material: it returns false instead of letting a
         // hand-edited row turn into a stack trace on the login screen.

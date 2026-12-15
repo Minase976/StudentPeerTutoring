@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import java.util.Arrays;
 
 /**
  * The boundary table for every rule a form applies (D7): the value just outside a rule is
@@ -85,7 +87,7 @@ class InputValidatorTest {
                 .year("");
 
         assertFalse(form.isValid());
-        assertEquals(List.of(InputValidator.NAME_REQUIRED, InputValidator.EMAIL_REQUIRED,
+        assertEquals(Arrays.asList(InputValidator.NAME_REQUIRED, InputValidator.EMAIL_REQUIRED,
                         InputValidator.USERNAME_REQUIRED, InputValidator.PASSWORD_REQUIRED,
                         InputValidator.PROGRAM_REQUIRED, InputValidator.YEAR_INVALID),
                 form.messages(), "one sentence per field, in the order the fields were checked");
@@ -96,11 +98,11 @@ class InputValidatorTest {
     void aMismatchIsOnlyReportedWhenThereIsAPasswordToCompare() {
         InputValidator.Form mismatch = InputValidator.form().password(
                 "Sit#2026!pass".toCharArray(), "Sit#2026!pas".toCharArray());
-        assertEquals(List.of(InputValidator.PASSWORD_MISMATCH), mismatch.messages());
+        assertEquals(Arrays.asList(InputValidator.PASSWORD_MISMATCH), mismatch.messages());
 
         InputValidator.Form empty = InputValidator.form()
                 .password(new char[0], "Sit#2026!pass".toCharArray());
-        assertEquals(List.of(InputValidator.PASSWORD_REQUIRED), empty.messages(),
+        assertEquals(Arrays.asList(InputValidator.PASSWORD_REQUIRED), empty.messages(),
                 "an empty password is one problem, not two");
     }
 
@@ -127,15 +129,35 @@ class InputValidatorTest {
                 InputValidator.requireEmail(" amina@student.sit.edu "));
         assertEquals(2, InputValidator.yearOfStudy(" 2 "));
 
-        assertEquals(InputValidator.NAME_REQUIRED, assertThrows(IllegalArgumentException.class,
-                () -> InputValidator.requireText(" ", InputValidator.NAME_REQUIRED)).getMessage());
-        assertEquals(InputValidator.EMAIL_INVALID, assertThrows(IllegalArgumentException.class,
-                () -> InputValidator.requireEmail("amina")).getMessage());
-        assertEquals(InputValidator.PASSWORD_TOO_SHORT, assertThrows(IllegalArgumentException.class,
-                () -> InputValidator.requirePassword("short".toCharArray())).getMessage());
-        assertEquals(InputValidator.YEAR_INVALID, assertThrows(IllegalArgumentException.class,
-                () -> InputValidator.requireYear(0)).getMessage());
-        assertEquals(InputValidator.YEAR_INVALID, assertThrows(IllegalArgumentException.class,
-                () -> InputValidator.yearOfStudy("two")).getMessage());
+        assertEquals(InputValidator.NAME_REQUIRED, assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                InputValidator.requireText(" ", InputValidator.NAME_REQUIRED);
+            }
+        }).getMessage());
+        assertEquals(InputValidator.EMAIL_INVALID, assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                InputValidator.requireEmail("amina");
+            }
+        }).getMessage());
+        assertEquals(InputValidator.PASSWORD_TOO_SHORT, assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                InputValidator.requirePassword("short".toCharArray());
+            }
+        }).getMessage());
+        assertEquals(InputValidator.YEAR_INVALID, assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                InputValidator.requireYear(0);
+            }
+        }).getMessage());
+        assertEquals(InputValidator.YEAR_INVALID, assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                InputValidator.yearOfStudy("two");
+            }
+        }).getMessage());
     }
 }

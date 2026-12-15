@@ -4,6 +4,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import edu.sit.tutoring.model.Administrator;
@@ -45,14 +46,14 @@ public final class SeedData {
 
         String mentorSalt = PasswordUtil.newSaltBase64();
         data.addUser(new PeerMentor("U-0002", "Bilal Khan", "bilal", "bilal@student.sit.edu",
-                mentorSalt, hash(mentorSalt), true, JOINED, List.of("CS102", "MA201"),
-                List.of(mentorSlot("SL-0001", "U-0002", DayOfWeek.MONDAY, "10:00", "12:00"),
+                mentorSalt, hash(mentorSalt), true, JOINED, Arrays.asList("CS102", "MA201"),
+                Arrays.asList(mentorSlot("SL-0001", "U-0002", DayOfWeek.MONDAY, "10:00", "12:00"),
                         mentorSlot("SL-0002", "U-0002", DayOfWeek.TUESDAY, "14:00", "16:00"))));
 
         data.addUser(student("U-0003", "Amina Yusuf", "amina", "amina@student.sit.edu",
-                "BSc Computing", 2, List.of("MA201"), List.of("CS102")));
+                "BSc Computing", 2, Arrays.asList("MA201"), Arrays.asList("CS102")));
         data.addUser(student("U-0004", "Zara Idris", "zara", "zara@student.sit.edu",
-                "BSc Information Technology", 1, List.of(), List.of("CS102")));
+                "BSc Information Technology", 1, new ArrayList<>(), Arrays.asList("CS102")));
 
         data.addSpace(new StudySpace("SP-001", "Huddle 2", "Block A, level 3", 4,
                 SpaceType.HUDDLE_SPACE, true,

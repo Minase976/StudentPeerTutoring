@@ -71,7 +71,23 @@ public final class ReservationController {
     @FXML private Button cancelButton;
 
     /** An accepted request as the combo box shows it. */
-    public record RequestOption(TutoringRequest request, String label) {
+    public static final class RequestOption {
+
+        private final TutoringRequest request;
+        private final String label;
+
+        public RequestOption(TutoringRequest request, String label) {
+            this.request = request;
+            this.label = label;
+        }
+
+        public TutoringRequest request() {
+            return request;
+        }
+
+        public String label() {
+            return label;
+        }
 
         @Override
         public String toString() {
@@ -80,7 +96,29 @@ public final class ReservationController {
     }
 
     /** One booking as the table shows it. */
-    private record BookingRow(Reservation reservation, String spaceName, String requestLabel) {
+    private static final class BookingRow {
+
+        private final Reservation reservation;
+        private final String spaceName;
+        private final String requestLabel;
+
+        private BookingRow(Reservation reservation, String spaceName, String requestLabel) {
+            this.reservation = reservation;
+            this.spaceName = spaceName;
+            this.requestLabel = requestLabel;
+        }
+
+        private Reservation reservation() {
+            return reservation;
+        }
+
+        private String spaceName() {
+            return spaceName;
+        }
+
+        private String requestLabel() {
+            return requestLabel;
+        }
     }
 
     public ReservationController(SceneNavigator navigator) {

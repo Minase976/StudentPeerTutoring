@@ -13,7 +13,6 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.util.Comparator;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -33,6 +32,10 @@ import edu.sit.tutoring.model.enums.ReservationStatus;
 import edu.sit.tutoring.model.enums.SpaceType;
 import edu.sit.tutoring.util.DoubleBookingException;
 import edu.sit.tutoring.util.SpaceFullException;
+import org.junit.jupiter.api.function.Executable;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.nio.file.DirectoryStream;
 
 /**
  * Booking rules (D14): adjacent allowed, one minute of overlap refused, cancel frees the
@@ -63,17 +66,17 @@ class ReservationServiceTest {
         manager.loadAll();
 
         amina = new Student("U-0001", "Amina Yusuf", "amina", "amina@student.sit.edu",
-                "salt", "hash", true, TODAY, "BSc Computing", 2, List.of(), List.of());
+                "salt", "hash", true, TODAY, "BSc Computing", 2, Arrays.asList(), Arrays.asList());
         bilal = new PeerMentor("U-0002", "Bilal Khan", "bilal", "bilal@student.sit.edu",
-                "salt", "hash", true, TODAY, List.of("CS102"), List.of());
+                "salt", "hash", true, TODAY, Arrays.asList("CS102"), Arrays.asList());
         zara = new Student("U-0003", "Zara Idris", "zara", "zara@student.sit.edu",
-                "salt", "hash", true, TODAY, "BSc IT", 1, List.of(), List.of());
+                "salt", "hash", true, TODAY, "BSc IT", 1, Arrays.asList(), Arrays.asList());
         manager.getData().addUser(amina);
         manager.getData().addUser(bilal);
         manager.getData().addUser(zara);
 
         huddle = new StudySpace("SP-001", "Huddle 2", "Block A", 4, SpaceType.HUDDLE_SPACE,
-                true, List.of(new AvailabilitySlot("SL-0001", AvailabilitySlot.OWNER_SPACE,
+                true, Arrays.asList(new AvailabilitySlot("SL-0001", AvailabilitySlot.OWNER_SPACE,
                         "SP-001", DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))));
         manager.getData().addSpace(huddle);
 
@@ -115,8 +118,12 @@ class ReservationServiceTest {
     void oneMinuteOfOverlapIsRefusedWithTheConflictingTime() {
         book("RQ-0001", "SP-001", MONDAY, "10:00", "11:00");
 
-        DoubleBookingException refused = assertThrows(DoubleBookingException.class,
-                () -> book("RQ-0001", "SP-001", MONDAY, "10:59", "11:30"));
+        DoubleBookingException refused = assertThrows(DoubleBookingException.class, new Executable() {
+            @Override
+            public void execute() {
+                book("RQ-0001", "SP-001", MONDAY, "10:59", "11:30");
+            }
+        });
 
         assertTrue(refused.getMessage().contains("10:00"), refused.getMessage());
         assertTrue(refused.getMessage().contains("11:00"), refused.getMessage());
@@ -138,9 +145,13 @@ class ReservationServiceTest {
 
     @Test
     void aRequestTheCallerIsNotPartOfIsRefused() {
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> reservations.createReservation(zara, "RQ-0001", "SP-001", MONDAY,
-                        LocalTime.of(10, 0), LocalTime.of(11, 0)));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                reservations.createReservation(zara, "RQ-0001", "SP-001", MONDAY,
+                        LocalTime.of(10, 0), LocalTime.of(11, 0));
+            }
+        });
 
         assertTrue(refused.getMessage().contains("your own"), refused.getMessage());
     }
@@ -149,8 +160,12 @@ class ReservationServiceTest {
     void aPendingRequestIsRefused() {
         accepted.respond(RequestStatus.REJECTED, TODAY);
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> book("RQ-0001", "SP-001", MONDAY, "10:00", "11:00"));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                book("RQ-0001", "SP-001", MONDAY, "10:00", "11:00");
+            }
+        });
 
         assertTrue(refused.getMessage().contains("accepted"), refused.getMessage());
     }
@@ -159,8 +174,12 @@ class ReservationServiceTest {
     void aSpaceThatIsNotOpenThenIsRefused() {
         LocalDate tuesday = MONDAY.plusDays(1);
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> book("RQ-0001", "SP-001", tuesday, "10:00", "11:00"));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                book("RQ-0001", "SP-001", tuesday, "10:00", "11:00");
+            }
+        });
 
         assertTrue(refused.getMessage().contains("not open"), refused.getMessage());
     }
@@ -169,8 +188,12 @@ class ReservationServiceTest {
     void anInactiveSpaceIsRefused() {
         huddle.setActive(false);
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> book("RQ-0001", "SP-001", MONDAY, "10:00", "11:00"));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                book("RQ-0001", "SP-001", MONDAY, "10:00", "11:00");
+            }
+        });
 
         assertTrue(refused.getMessage().contains("not bookable"), refused.getMessage());
     }
@@ -178,20 +201,28 @@ class ReservationServiceTest {
     @Test
     void aSpaceWithOneSeatIsRefusedAsTooSmall() {
         StudySpace desk = new StudySpace("SP-002", "Desk", "Library", 1, SpaceType.CLASSROOM,
-                true, List.of(new AvailabilitySlot("SL-0002", AvailabilitySlot.OWNER_SPACE,
+                true, Arrays.asList(new AvailabilitySlot("SL-0002", AvailabilitySlot.OWNER_SPACE,
                         "SP-002", DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))));
         manager.getData().addSpace(desk);
 
-        assertThrows(SpaceFullException.class,
-                () -> book("RQ-0001", "SP-002", MONDAY, "10:00", "11:00"));
+        assertThrows(SpaceFullException.class, new Executable() {
+            @Override
+            public void execute() {
+                book("RQ-0001", "SP-002", MONDAY, "10:00", "11:00");
+            }
+        });
     }
 
     @Test
     void onlyTheOwnerCanCancel() {
         Reservation booking = book("RQ-0001", "SP-001", MONDAY, "10:00", "11:00");
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> reservations.cancel(booking.getId(), bilal));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                reservations.cancel(booking.getId(), bilal);
+            }
+        });
         assertTrue(refused.getMessage().contains("person who booked"), refused.getMessage());
 
         // Bilal is the other side of the accepted request, and still not the booker.
@@ -213,23 +244,29 @@ class ReservationServiceTest {
     @Test
     void findAvailableListsOnlyFreeSpacesInCapacityOrder() {
         StudySpace hall = new StudySpace("SP-003", "Hall", "Block C", 30, SpaceType.CLASSROOM,
-                true, List.of(new AvailabilitySlot("SL-0003", AvailabilitySlot.OWNER_SPACE,
+                true, Arrays.asList(new AvailabilitySlot("SL-0003", AvailabilitySlot.OWNER_SPACE,
                         "SP-003", DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))));
         manager.getData().addSpace(hall);
 
         StudySpaceService spaces = new StudySpaceService(manager);
-        assertEquals(List.of("SP-001", "SP-003"),
-                spaces.findAvailable(MONDAY, LocalTime.of(10, 0), LocalTime.of(11, 0), 2)
-                        .stream().map(StudySpace::getId).toList());
+        assertEquals(Arrays.asList("SP-001", "SP-003"),
+                idsOf(spaces.findAvailable(MONDAY, LocalTime.of(10, 0), LocalTime.of(11, 0), 2)));
 
         book("RQ-0001", "SP-001", MONDAY, "10:00", "11:00");
 
-        assertEquals(List.of("SP-003"),
-                spaces.findAvailable(MONDAY, LocalTime.of(10, 0), LocalTime.of(11, 0), 2)
-                        .stream().map(StudySpace::getId).toList());
+        assertEquals(Arrays.asList("SP-003"),
+                idsOf(spaces.findAvailable(MONDAY, LocalTime.of(10, 0), LocalTime.of(11, 0), 2)));
     }
 
     // ------------------------------------------------------------------ helpers
+
+    private static List<String> idsOf(List<StudySpace> spaces) {
+        List<String> ids = new ArrayList<>();
+        for (StudySpace space : spaces) {
+            ids.add(space.getId());
+        }
+        return ids;
+    }
 
     private Reservation book(String requestId, String spaceId, LocalDate date,
                              String start, String end) {
@@ -244,13 +281,24 @@ class ReservationServiceTest {
     }
 
     private static void deleteQuietly(Path folder) throws IOException {
+        deleteTree(folder);
+    }
+
+
+    private static void deleteTree(Path folder) throws IOException {
         if (Files.notExists(folder)) {
             return;
         }
-        try (var entries = Files.walk(folder)) {
-            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(entry);
+        if (Files.isDirectory(folder)) {
+            DirectoryStream<Path> children = Files.newDirectoryStream(folder);
+            try {
+                for (Path child : children) {
+                    deleteTree(child);
+                }
+            } finally {
+                children.close();
             }
         }
+        Files.deleteIfExists(folder);
     }
 }

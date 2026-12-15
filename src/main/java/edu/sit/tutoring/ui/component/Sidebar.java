@@ -1,5 +1,6 @@
 package edu.sit.tutoring.ui.component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -31,10 +32,43 @@ import javafx.scene.layout.VBox;
 public final class Sidebar extends VBox {
 
     /** One line of the navigation map; a {@code null} route means "screen not built yet". */
-    public record Item(String label, String route) {
+    public static final class Item {
+
+        private final String label;
+        private final String route;
+
+        public Item(String label, String route) {
+            this.label = label;
+            this.route = route;
+        }
+
+        public String label() {
+            return label;
+        }
+
+        public String route() {
+            return route;
+        }
 
         public boolean isAvailable() {
             return route != null;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            if (!(other instanceof Item)) {
+                return false;
+            }
+            Item item = (Item) other;
+            return label.equals(item.label) && Objects.equals(route, item.route);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(label, route);
         }
     }
 
@@ -85,20 +119,19 @@ public final class Sidebar extends VBox {
      */
     public static List<Item> itemsFor(UserRole role) {
         Objects.requireNonNull(role, "role");
-        return switch (role) {
-            case STUDENT, PEER_MENTOR -> List.of(
-                    new Item("Dashboard", SceneNavigator.dashboardRoute(role)),
-                    new Item("Profile", SceneNavigator.PROFILE),
-                    new Item("Tutoring", SceneNavigator.TUTORING),
-                    new Item("Reservations", SceneNavigator.RESERVATIONS));
-            case ADMINISTRATOR -> List.of(
-                    new Item("Dashboard", SceneNavigator.dashboardRoute(role)),
-                    new Item("Profile", SceneNavigator.PROFILE),
-                    new Item("Spaces", null),
-                    new Item("Users", null),
-                    new Item("Subjects", null),
-                    new Item("All reservations", null));
-        };
+        List<Item> items = new ArrayList<>();
+        items.add(new Item("Dashboard", SceneNavigator.dashboardRoute(role)));
+        items.add(new Item("Profile", SceneNavigator.PROFILE));
+        if (role == UserRole.ADMINISTRATOR) {
+            items.add(new Item("Spaces", null));
+            items.add(new Item("Users", null));
+            items.add(new Item("Subjects", null));
+            items.add(new Item("All reservations", null));
+        } else {
+            items.add(new Item("Tutoring", SceneNavigator.TUTORING));
+            items.add(new Item("Reservations", SceneNavigator.RESERVATIONS));
+        }
+        return items;
     }
 
     private Button buttonFor(SceneNavigator navigator, Item item, String activeRoute) {

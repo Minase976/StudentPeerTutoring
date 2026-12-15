@@ -6,12 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.nio.file.DirectoryStream;
 
 /**
  * DataPaths says where the store lives; this test pins the file names and the "create on
@@ -64,18 +64,35 @@ class DataPathsTest {
         List<Path> files = paths.allFiles();
 
         assertEquals(6, files.size());
-        assertEquals(6, files.stream().distinct().count());
+        int distinct = 0;
+        for (int i = 0; i < files.size(); i++) {
+            if (files.indexOf(files.get(i)) == i) {
+                distinct++;
+            }
+        }
+        assertEquals(6, distinct);
         assertEquals(ROOT.resolve("availability.csv"), paths.availabilityFile());
     }
 
     private static void deleteQuietly(Path folder) throws IOException {
+        deleteTree(folder);
+    }
+
+
+    private static void deleteTree(Path folder) throws IOException {
         if (Files.notExists(folder)) {
             return;
         }
-        try (var entries = Files.walk(folder)) {
-            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(entry);
+        if (Files.isDirectory(folder)) {
+            DirectoryStream<Path> children = Files.newDirectoryStream(folder);
+            try {
+                for (Path child : children) {
+                    deleteTree(child);
+                }
+            } finally {
+                children.close();
             }
         }
+        Files.deleteIfExists(folder);
     }
 }

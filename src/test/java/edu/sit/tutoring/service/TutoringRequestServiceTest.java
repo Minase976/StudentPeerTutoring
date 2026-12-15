@@ -10,7 +10,6 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Comparator;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -25,6 +24,9 @@ import edu.sit.tutoring.model.Subject;
 import edu.sit.tutoring.model.TutoringRequest;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.RequestStatus;
+import org.junit.jupiter.api.function.Executable;
+import java.util.Arrays;
+import java.nio.file.DirectoryStream;
 
 /**
  * The request state machine (D11). Six legal transitions and one test per illegal move,
@@ -52,11 +54,11 @@ class TutoringRequestServiceTest {
         manager.getData().addSubject(new Subject("MA201", "Discrete Mathematics"));
 
         amina = new Student("U-0001", "Amina Yusuf", "amina", "amina@student.sit.edu",
-                "salt", "hash", true, TODAY, "BSc Computing", 2, List.of(), List.of());
+                "salt", "hash", true, TODAY, "BSc Computing", 2, Arrays.asList(), Arrays.asList());
         bilal = new PeerMentor("U-0002", "Bilal Khan", "bilal", "bilal@student.sit.edu",
-                "salt", "hash", true, TODAY, List.of("CS102"), List.of());
+                "salt", "hash", true, TODAY, Arrays.asList("CS102"), Arrays.asList());
         zara = new Student("U-0003", "Zara Idris", "zara", "zara@student.sit.edu",
-                "salt", "hash", true, TODAY, "BSc IT", 1, List.of(), List.of());
+                "salt", "hash", true, TODAY, "BSc IT", 1, Arrays.asList(), Arrays.asList());
         manager.getData().addUser(amina);
         manager.getData().addUser(bilal);
         manager.getData().addUser(zara);
@@ -89,8 +91,12 @@ class TutoringRequestServiceTest {
 
     @Test
     void aRequestToYourselfIsRefused() {
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> requests.createRequest(amina, amina, "CS102", ""));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                requests.createRequest(amina, amina, "CS102", "");
+            }
+        });
         assertTrue(refused.getMessage().contains("yourself"), refused.getMessage());
     }
 
@@ -98,8 +104,12 @@ class TutoringRequestServiceTest {
     void aSecondPendingRequestForTheSamePairAndSubjectIsRefused() {
         requests.createRequest(amina, bilal, "CS102", "");
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> requests.createRequest(amina, bilal, "cs102", ""));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                requests.createRequest(amina, bilal, "cs102", "");
+            }
+        });
 
         assertTrue(refused.getMessage().contains("pending"), refused.getMessage());
         assertEquals(1, manager.getData().getRequests().size());
@@ -107,8 +117,12 @@ class TutoringRequestServiceTest {
 
     @Test
     void aSubjectOutsideTheCatalogueIsRefused() {
-        assertThrows(IllegalArgumentException.class,
-                () -> requests.createRequest(amina, bilal, "CS999", ""));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                requests.createRequest(amina, bilal, "CS999", "");
+            }
+        });
     }
 
     // ------------------------------------------------------------------ transitions
@@ -137,8 +151,12 @@ class TutoringRequestServiceTest {
         TutoringRequest request = requests.createRequest(amina, bilal, "CS102", "");
         requests.accept(request.getId(), bilal);
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> requests.accept(request.getId(), bilal));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                requests.accept(request.getId(), bilal);
+            }
+        });
         assertTrue(refused.getMessage().contains("accepted"), refused.getMessage());
     }
 
@@ -147,7 +165,12 @@ class TutoringRequestServiceTest {
         TutoringRequest request = requests.createRequest(amina, bilal, "CS102", "");
         requests.accept(request.getId(), bilal);
 
-        assertThrows(IllegalArgumentException.class, () -> requests.reject(request.getId(), bilal));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                requests.reject(request.getId(), bilal);
+            }
+        });
         assertEquals(RequestStatus.ACCEPTED, request.getStatus());
     }
 
@@ -155,8 +178,12 @@ class TutoringRequestServiceTest {
     void onlyTheRecipientCanAnswer() {
         TutoringRequest request = requests.createRequest(amina, bilal, "CS102", "");
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> requests.accept(request.getId(), zara));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                requests.accept(request.getId(), zara);
+            }
+        });
 
         assertTrue(refused.getMessage().contains("sent to"), refused.getMessage());
         assertEquals(RequestStatus.PENDING, request.getStatus());
@@ -166,12 +193,22 @@ class TutoringRequestServiceTest {
     void theSenderCancelsAndOnlyTheSender() {
         TutoringRequest request = requests.createRequest(amina, bilal, "CS102", "");
 
-        assertThrows(IllegalArgumentException.class, () -> requests.cancel(request.getId(), bilal));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                requests.cancel(request.getId(), bilal);
+            }
+        });
 
         requests.cancel(request.getId(), amina);
         assertEquals(RequestStatus.CANCELLED, request.getStatus());
 
-        assertThrows(IllegalArgumentException.class, () -> requests.cancel(request.getId(), amina));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                requests.cancel(request.getId(), amina);
+            }
+        });
     }
 
     @Test
@@ -179,8 +216,12 @@ class TutoringRequestServiceTest {
         TutoringRequest request = requests.createRequest(amina, bilal, "CS102", "");
         String before = Files.readString(new DataPaths(ROOT).requestsFile());
 
-        assertThrows(IllegalArgumentException.class,
-                () -> requests.accept(request.getId(), zara));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                requests.accept(request.getId(), zara);
+            }
+        });
 
         assertEquals(before, Files.readString(new DataPaths(ROOT).requestsFile()));
     }
@@ -192,7 +233,7 @@ class TutoringRequestServiceTest {
         TutoringRequest first = requests.createRequest(amina, bilal, "CS102", "");
         requests.createRequest(zara, amina, "MA201", "");
 
-        assertEquals(List.of(first), requests.listSent(amina.getId()));
+        assertEquals(Arrays.asList(first), requests.listSent(amina.getId()));
         assertEquals(1, requests.listReceived(amina.getId()).size(), "zara asked amina");
         assertEquals(1, requests.listReceived(bilal.getId()).size());
         assertEquals(2, requests.requestsFor(amina.getId()).size(),
@@ -214,13 +255,24 @@ class TutoringRequestServiceTest {
     }
 
     private static void deleteQuietly(Path folder) throws IOException {
+        deleteTree(folder);
+    }
+
+
+    private static void deleteTree(Path folder) throws IOException {
         if (Files.notExists(folder)) {
             return;
         }
-        try (var entries = Files.walk(folder)) {
-            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(entry);
+        if (Files.isDirectory(folder)) {
+            DirectoryStream<Path> children = Files.newDirectoryStream(folder);
+            try {
+                for (Path child : children) {
+                    deleteTree(child);
+                }
+            } finally {
+                children.close();
             }
         }
+        Files.deleteIfExists(folder);
     }
 }

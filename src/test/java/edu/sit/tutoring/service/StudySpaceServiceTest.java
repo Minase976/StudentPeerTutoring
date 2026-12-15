@@ -11,7 +11,6 @@ import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.Comparator;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +23,8 @@ import edu.sit.tutoring.model.Reservation;
 import edu.sit.tutoring.model.StudySpace;
 import edu.sit.tutoring.model.enums.ReservationStatus;
 import edu.sit.tutoring.model.enums.SpaceType;
+import org.junit.jupiter.api.function.Executable;
+import java.nio.file.DirectoryStream;
 
 /**
  * Spaces and their bookable windows (FR-12–FR-14).
@@ -78,8 +79,12 @@ class StudySpaceServiceTest {
 
     @Test
     void aSpaceWithFewerThanTwoSeatsIsRefused() {
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> spaces.createSpace("Desk 9", "Library", 1, SpaceType.CLASSROOM));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                spaces.createSpace("Desk 9", "Library", 1, SpaceType.CLASSROOM);
+            }
+        });
 
         assertTrue(refused.getMessage().contains("at least 2"), refused.getMessage());
         assertTrue(manager.getData().getSpaces().isEmpty(), "a refusal stores nothing");
@@ -105,8 +110,12 @@ class StudySpaceServiceTest {
         manager.getData().addReservation(reservation("RS-0001", space.getId(), MONDAY,
                 TEN, ELEVEN, ReservationStatus.ACTIVE));
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> spaces.removeSpace(space));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                spaces.removeSpace(space);
+            }
+        });
 
         assertTrue(refused.getMessage().contains("Deactivate"), refused.getMessage());
         assertEquals(1, spaces.listSpaces().size());
@@ -133,9 +142,13 @@ class StudySpaceServiceTest {
         StudySpace space = spaces.createSpace("Huddle 2", "Block A", 4, SpaceType.HUDDLE_SPACE);
         spaces.addSlot(space, DayOfWeek.MONDAY, NINE, TEN);
 
-        IllegalArgumentException overlap = assertThrows(IllegalArgumentException.class,
-                () -> spaces.addSlot(space, DayOfWeek.MONDAY,
-                        LocalTime.of(9, 30), LocalTime.of(10, 30)));
+        IllegalArgumentException overlap = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                spaces.addSlot(space, DayOfWeek.MONDAY,
+                        LocalTime.of(9, 30), LocalTime.of(10, 30));
+            }
+        });
         assertTrue(overlap.getMessage().contains("overlaps"), overlap.getMessage());
 
         spaces.addSlot(space, DayOfWeek.MONDAY, TEN, ELEVEN);
@@ -148,8 +161,12 @@ class StudySpaceServiceTest {
         StudySpace space = spaces.createSpace("Huddle 2", "Block A", 4, SpaceType.HUDDLE_SPACE);
         spaces.addSlot(space, DayOfWeek.TUESDAY, NINE, TEN);
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> spaces.addSlot(space, DayOfWeek.TUESDAY, NINE, TEN));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                spaces.addSlot(space, DayOfWeek.TUESDAY, NINE, TEN);
+            }
+        });
 
         assertTrue(refused.getMessage().contains("already"), refused.getMessage());
     }
@@ -172,8 +189,12 @@ class StudySpaceServiceTest {
     void aBulkAddOverAReversedRangeIsRefused() {
         StudySpace space = spaces.createSpace("Huddle 2", "Block A", 4, SpaceType.HUDDLE_SPACE);
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> spaces.addWeekdaySlots(space, MONDAY, MONDAY.minusDays(1), NINE, SEVENTEEN));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                spaces.addWeekdaySlots(space, MONDAY, MONDAY.minusDays(1), NINE, SEVENTEEN);
+            }
+        });
 
         assertTrue(refused.getMessage().contains("on or before"), refused.getMessage());
         assertTrue(spaces.listSlotsFor(space).isEmpty());
@@ -187,8 +208,12 @@ class StudySpaceServiceTest {
                 TEN, ELEVEN, ReservationStatus.ACTIVE);
         manager.getData().addReservation(booking);
 
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> spaces.removeSlot(space, window));
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                spaces.removeSlot(space, window);
+            }
+        });
         assertTrue(refused.getMessage().contains("Reservation"), refused.getMessage());
 
         booking.cancel();
@@ -221,13 +246,24 @@ class StudySpaceServiceTest {
     }
 
     private static void deleteQuietly(Path folder) throws IOException {
+        deleteTree(folder);
+    }
+
+
+    private static void deleteTree(Path folder) throws IOException {
         if (Files.notExists(folder)) {
             return;
         }
-        try (var entries = Files.walk(folder)) {
-            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(entry);
+        if (Files.isDirectory(folder)) {
+            DirectoryStream<Path> children = Files.newDirectoryStream(folder);
+            try {
+                for (Path child : children) {
+                    deleteTree(child);
+                }
+            } finally {
+                children.close();
             }
         }
+        Files.deleteIfExists(folder);
     }
 }

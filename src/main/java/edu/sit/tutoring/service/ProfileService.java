@@ -1,7 +1,6 @@
 package edu.sit.tutoring.service;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -72,7 +71,19 @@ public final class ProfileService {
     /** The catalogue a subject picker is filled from, sorted so the list reads the same twice. */
     public List<Subject> listSubjects() {
         List<Subject> catalogue = new ArrayList<>(manager.getData().getSubjects());
-        catalogue.sort(Comparator.comparing(Subject::getCode));
+        for (int i = 0; i < catalogue.size() - 1; i++) {
+            int first = i;
+            for (int j = i + 1; j < catalogue.size(); j++) {
+                if (catalogue.get(j).getCode().compareTo(catalogue.get(first).getCode()) < 0) {
+                    first = j;
+                }
+            }
+            if (first != i) {
+                Subject held = catalogue.get(i);
+                catalogue.set(i, catalogue.get(first));
+                catalogue.set(first, held);
+            }
+        }
         return List.copyOf(catalogue);
     }
 

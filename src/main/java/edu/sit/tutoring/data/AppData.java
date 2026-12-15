@@ -6,8 +6,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
 
 import edu.sit.tutoring.model.Reservation;
 import edu.sit.tutoring.model.StudySpace;
@@ -45,9 +43,6 @@ public final class AppData {
      */
     private final Map<String, Integer> counters = new HashMap<>();
 
-    /** Space ids are short by design: {@code SP-001}, not {@code SP-0001}. */
-    private static final Set<String> THREE_DIGIT_PREFIXES = Set.of("SP");
-
     public List<User> getUsers() {
         return Collections.unmodifiableList(users);
     }
@@ -84,11 +79,12 @@ public final class AppData {
         return true;
     }
 
-    public Optional<User> findByUsername(String username) {
+    /** @return the account with this username, or {@code null} when nobody has it */
+    public User findByUsername(String username) {
         if (username == null) {
-            return Optional.empty();
+            return null;
         }
-        return Optional.ofNullable(usersByUsername.get(normalise(username)));
+        return usersByUsername.get(normalise(username));
     }
 
     /**
@@ -165,16 +161,25 @@ public final class AppData {
      */
     public String nextId(String prefix) {
         String key = requirePrefix(prefix);
-        int next = counters.merge(key, 1, Integer::sum);
-        return THREE_DIGIT_PREFIXES.contains(key)
-                ? String.format("%s-%03d", key, next)
-                : String.format("%s-%04d", key, next);
+        int next = currentCount(key) + 1;
+        counters.put(key, next);
+        if ("SP".equals(key)) {
+            return String.format("%s-%03d", key, next);
+        }
+        return String.format("%s-%04d", key, next);
     }
 
     /** Records a counter observed in a loaded file, so new ids cannot collide with it. */
     public void observeId(String prefix, int usedNumber) {
         String key = requirePrefix(prefix);
-        counters.merge(key, usedNumber, Math::max);
+        if (usedNumber > currentCount(key)) {
+            counters.put(key, usedNumber);
+        }
+    }
+
+    private int currentCount(String key) {
+        Integer current = counters.get(key);
+        return current == null ? 0 : current;
     }
 
     private static String requirePrefix(String prefix) {

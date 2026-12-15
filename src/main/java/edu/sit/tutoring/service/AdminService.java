@@ -1,10 +1,8 @@
 package edu.sit.tutoring.service;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 import edu.sit.tutoring.data.DataManager;
 import edu.sit.tutoring.model.Subject;
@@ -43,9 +41,29 @@ public final class AdminService {
     /** Every account, grouped by role and then by username so two listings read alike. */
     public List<User> listUsers() {
         List<User> users = new ArrayList<>(manager.getData().getUsers());
-        users.sort(Comparator.comparing((User user) -> user.getRole().ordinal())
-                .thenComparing(User::getUsername));
+        for (int i = 0; i < users.size() - 1; i++) {
+            int first = i;
+            for (int j = i + 1; j < users.size(); j++) {
+                if (comesBefore(users.get(j), users.get(first))) {
+                    first = j;
+                }
+            }
+            if (first != i) {
+                User held = users.get(i);
+                users.set(i, users.get(first));
+                users.set(first, held);
+            }
+        }
         return List.copyOf(users);
+    }
+
+    /** Role first, then username: the order the user list is shown in. */
+    private static boolean comesBefore(User left, User right) {
+        int byRole = Integer.compare(left.getRole().ordinal(), right.getRole().ordinal());
+        if (byRole != 0) {
+            return byRole < 0;
+        }
+        return left.getUsername().compareTo(right.getUsername()) < 0;
     }
 
     /**
@@ -78,7 +96,19 @@ public final class AdminService {
 
     public List<Subject> listSubjects() {
         List<Subject> catalogue = new ArrayList<>(manager.getData().getSubjects());
-        catalogue.sort(Comparator.comparing(Subject::getCode));
+        for (int i = 0; i < catalogue.size() - 1; i++) {
+            int first = i;
+            for (int j = i + 1; j < catalogue.size(); j++) {
+                if (catalogue.get(j).getCode().compareTo(catalogue.get(first).getCode()) < 0) {
+                    first = j;
+                }
+            }
+            if (first != i) {
+                Subject held = catalogue.get(i);
+                catalogue.set(i, catalogue.get(first));
+                catalogue.set(first, held);
+            }
+        }
         return List.copyOf(catalogue);
     }
 
@@ -108,8 +138,11 @@ public final class AdminService {
      */
     public Subject renameSubject(String code, String newName) {
         String subjectName = InputValidator.requireText(newName, "Enter the subject name.");
-        Subject existing = findByCode(code).orElseThrow(() -> new IllegalArgumentException(
-                "No subject with that code is in the catalogue."));
+        Subject existing = findByCode(code);
+        if (existing == null) {
+            throw new IllegalArgumentException(
+                    "No subject with that code is in the catalogue.");
+        }
 
         Subject renamed = new Subject(existing.getCode(), subjectName);
         manager.getData().replaceSubject(existing, renamed);
@@ -138,26 +171,27 @@ public final class AdminService {
         return count;
     }
 
-    private Optional<Subject> findByCode(String code) {
+    /** @return the subject with that code, or {@code null} when the catalogue has none */
+    private Subject findByCode(String code) {
         if (code == null) {
-            return Optional.empty();
+            return null;
         }
         String wanted = code.trim();
         for (Subject subject : manager.getData().getSubjects()) {
             if (subject.getCode().equalsIgnoreCase(wanted)) {
-                return Optional.of(subject);
+                return subject;
             }
         }
-        return Optional.empty();
+        return null;
     }
 
     private String requireNewCode(String code) {
         String subjectCode = InputValidator.requireText(code, "Enter a subject code, e.g. CS102.");
-        if (subjectCode.chars().anyMatch(Character::isWhitespace)
+        if (InputValidator.hasWhitespace(subjectCode)
                 || subjectCode.length() > MAX_SUBJECT_CODE_LENGTH) {
             throw new IllegalArgumentException("A subject code is one short word, e.g. CS102.");
         }
-        if (findByCode(subjectCode).isPresent()) {
+        if (findByCode(subjectCode) != null) {
             throw new IllegalArgumentException("That subject code is already in the catalogue.");
         }
         return subjectCode.toUpperCase();

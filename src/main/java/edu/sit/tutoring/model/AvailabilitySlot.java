@@ -124,9 +124,10 @@ public final class AvailabilitySlot {
         if (this == other) {
             return true;
         }
-        if (!(other instanceof AvailabilitySlot slot)) {
+        if (!(other instanceof AvailabilitySlot)) {
             return false;
         }
+        AvailabilitySlot slot = (AvailabilitySlot) other;
         return id.equals(slot.id)
                 && ownerType.equals(slot.ownerType)
                 && ownerId.equals(slot.ownerId)

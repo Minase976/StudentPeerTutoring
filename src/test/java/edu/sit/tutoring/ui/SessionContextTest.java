@@ -2,6 +2,7 @@ package edu.sit.tutoring.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -15,6 +16,8 @@ import edu.sit.tutoring.model.Administrator;
 import edu.sit.tutoring.model.Student;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.UserRole;
+import org.junit.jupiter.api.function.Executable;
+import java.util.Arrays;
 
 /**
  * The guard behind every protected screen (FR-04, D7): nobody signed in means nobody gets in,
@@ -29,8 +32,13 @@ class SessionContextTest {
         SessionContext session = new SessionContext();
 
         assertFalse(session.isSignedIn());
-        assertTrue(session.currentUser().isEmpty());
-        assertThrows(IllegalStateException.class, session::requireUser);
+        assertNull(session.currentUser());
+        assertThrows(IllegalStateException.class, new Executable() {
+            @Override
+            public void execute() {
+                session.requireUser();
+            }
+        });
     }
 
     @Test
@@ -42,7 +50,7 @@ class SessionContextTest {
 
         assertTrue(session.isSignedIn());
         assertSame(student, session.requireUser());
-        assertEquals(student, session.currentUser().orElseThrow());
+        assertEquals(student, session.currentUser());
         assertEquals(UserRole.STUDENT, session.requireUser().getRole());
     }
 
@@ -52,8 +60,12 @@ class SessionContextTest {
 
         assertFalse(session.hasRole(UserRole.ADMINISTRATOR));
 
-        IllegalStateException refused = assertThrows(IllegalStateException.class,
-                () -> session.requireRole(UserRole.ADMINISTRATOR));
+        IllegalStateException refused = assertThrows(IllegalStateException.class, new Executable() {
+            @Override
+            public void execute() {
+                session.requireRole(UserRole.ADMINISTRATOR);
+            }
+        });
         assertTrue(refused.getMessage().contains("ADMINISTRATOR"),
                 "the refusal names the screen family that was asked for");
     }
@@ -67,7 +79,12 @@ class SessionContextTest {
 
         SessionContext admin = signedInAs(administrator());
         admin.requireRole(UserRole.ADMINISTRATOR);
-        assertThrows(IllegalStateException.class, () -> admin.requireRole(UserRole.STUDENT));
+        assertThrows(IllegalStateException.class, new Executable() {
+            @Override
+            public void execute() {
+                admin.requireRole(UserRole.STUDENT);
+            }
+        });
     }
 
     @Test
@@ -75,7 +92,12 @@ class SessionContextTest {
         SessionContext session = new SessionContext();
 
         assertFalse(session.hasRole(UserRole.STUDENT));
-        assertThrows(IllegalStateException.class, () -> session.requireRole(UserRole.STUDENT));
+        assertThrows(IllegalStateException.class, new Executable() {
+            @Override
+            public void execute() {
+                session.requireRole(UserRole.STUDENT);
+            }
+        });
     }
 
     @Test
@@ -85,16 +107,31 @@ class SessionContextTest {
         session.signOut();
 
         assertFalse(session.isSignedIn());
-        assertTrue(session.currentUser().isEmpty());
-        assertThrows(IllegalStateException.class, session::requireUser);
-        assertThrows(IllegalStateException.class, () -> session.requireRole(UserRole.STUDENT));
+        assertNull(session.currentUser());
+        assertThrows(IllegalStateException.class, new Executable() {
+            @Override
+            public void execute() {
+                session.requireUser();
+            }
+        });
+        assertThrows(IllegalStateException.class, new Executable() {
+            @Override
+            public void execute() {
+                session.requireRole(UserRole.STUDENT);
+            }
+        });
     }
 
     @Test
     void startingASessionWithoutAnAccountIsRefused() {
         SessionContext session = new SessionContext();
 
-        assertThrows(NullPointerException.class, () -> session.start(null));
+        assertThrows(NullPointerException.class, new Executable() {
+            @Override
+            public void execute() {
+                session.start(null);
+            }
+        });
         assertFalse(session.isSignedIn());
     }
 
@@ -106,7 +143,7 @@ class SessionContextTest {
 
     private static User student() {
         return new Student("U-0001", "Amina Yusuf", "amina", "amina@student.sit.edu",
-                "salt", "hash", true, JOINED, "BSc Computing", 2, List.of(), List.of());
+                "salt", "hash", true, JOINED, "BSc Computing", 2, Arrays.asList(), Arrays.asList());
     }
 
     private static User administrator() {

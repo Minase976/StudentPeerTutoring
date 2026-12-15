@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 
 import edu.sit.tutoring.model.enums.UserRole;
 import edu.sit.tutoring.ui.SceneNavigator;
+import org.junit.jupiter.api.function.Executable;
+import java.util.ArrayList;
+import java.util.Arrays;
 
 /**
  * The navigation map per role (D7 done-criterion: "admin entries never render for a
@@ -21,10 +24,10 @@ class SidebarTest {
 
     @Test
     void aStudentNeverSeesTheAdminEntries() {
-        for (UserRole role : List.of(UserRole.STUDENT, UserRole.PEER_MENTOR)) {
+        for (UserRole role : Arrays.asList(UserRole.STUDENT, UserRole.PEER_MENTOR)) {
             List<String> labels = labelsFor(role);
 
-            for (String adminEntry : List.of("Spaces", "Users", "Subjects", "All reservations")) {
+            for (String adminEntry : Arrays.asList("Spaces", "Users", "Subjects", "All reservations")) {
                 assertFalse(labels.contains(adminEntry),
                         role + " must not be offered " + adminEntry);
             }
@@ -37,7 +40,7 @@ class SidebarTest {
     void anAdministratorSeesTheManagementEntriesAndNoTutoringRoutes() {
         List<String> labels = labelsFor(UserRole.ADMINISTRATOR);
 
-        assertEquals(List.of("Dashboard", "Profile", "Spaces", "Users", "Subjects",
+        assertEquals(Arrays.asList("Dashboard", "Profile", "Spaces", "Users", "Subjects",
                 "All reservations"), labels);
         assertFalse(labels.contains("Tutoring"));
         assertFalse(labels.contains("Reservations"));
@@ -74,11 +77,20 @@ class SidebarTest {
 
     @Test
     void askingForTheMapWithoutARoleIsRefused() {
-        assertThrows(NullPointerException.class, () -> Sidebar.itemsFor(null));
+        assertThrows(NullPointerException.class, new Executable() {
+            @Override
+            public void execute() {
+                Sidebar.itemsFor(null);
+            }
+        });
     }
 
     private static List<String> labelsFor(UserRole role) {
-        return Sidebar.itemsFor(role).stream().map(Sidebar.Item::label).toList();
+        List<String> labels = new ArrayList<>();
+        for (Sidebar.Item item : Sidebar.itemsFor(role)) {
+            labels.add(item.label());
+        }
+        return labels;
     }
 
     /**

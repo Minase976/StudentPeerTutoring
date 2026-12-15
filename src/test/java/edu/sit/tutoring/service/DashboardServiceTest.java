@@ -10,7 +10,6 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.util.Comparator;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -29,6 +28,9 @@ import edu.sit.tutoring.model.TutoringRequest;
 import edu.sit.tutoring.model.enums.RequestStatus;
 import edu.sit.tutoring.model.enums.ReservationStatus;
 import edu.sit.tutoring.model.enums.SpaceType;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.nio.file.DirectoryStream;
 
 /**
  * The dashboard numbers (D17) must match the fixture exactly, and a brand-new account must
@@ -56,17 +58,17 @@ class DashboardServiceTest {
 
         amina = new Student("U-0001", "Amina Yusuf", "amina", "amina@student.sit.edu",
                 "salt", "hash", true, JOINED, "BSc Computing", 2,
-                List.of("MA201"), List.of("CS102"));
+                Arrays.asList("MA201"), Arrays.asList("CS102"));
         bilal = new PeerMentor("U-0002", "Bilal Khan", "bilal", "bilal@student.sit.edu",
-                "salt", "hash", true, JOINED, List.of("CS102"),
-                List.of(new AvailabilitySlot("SL-0001", AvailabilitySlot.OWNER_USER, "U-0002",
+                "salt", "hash", true, JOINED, Arrays.asList("CS102"),
+                Arrays.asList(new AvailabilitySlot("SL-0001", AvailabilitySlot.OWNER_USER, "U-0002",
                         DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))));
         manager.getData().addUser(amina);
         manager.getData().addUser(bilal);
 
         manager.getData().addSpace(new StudySpace("SP-001", "Huddle 2", "Block A", 4,
                 SpaceType.HUDDLE_SPACE, true,
-                List.of(new AvailabilitySlot("SL-0002", AvailabilitySlot.OWNER_SPACE, "SP-001",
+                Arrays.asList(new AvailabilitySlot("SL-0002", AvailabilitySlot.OWNER_SPACE, "SP-001",
                         DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0)))));
 
         manager.getData().addRequest(new TutoringRequest("RQ-0001", "U-0001", "U-0002",
@@ -91,7 +93,7 @@ class DashboardServiceTest {
     void theStudentCardsCountWhatTheFixtureHolds() {
         List<DashboardService.Card> cards = dashboard.cardsFor(amina);
 
-        assertEquals(List.of("1", "1", "1", "1"), values(cards),
+        assertEquals(Arrays.asList("1", "1", "1", "1"), values(cards),
                 "one pending sent, one accepted, one upcoming booking, one learn subject");
     }
 
@@ -99,7 +101,7 @@ class DashboardServiceTest {
     void theMentorCardsCountIncomingRequestsAndWindows() {
         List<DashboardService.Card> cards = dashboard.cardsFor(bilal);
 
-        assertEquals(List.of("1", "1", "1", "1", "1"), values(cards),
+        assertEquals(Arrays.asList("1", "1", "1", "1", "1"), values(cards),
                 "one pending received, one accepted, one session, one subject, one window");
     }
 
@@ -109,7 +111,7 @@ class DashboardServiceTest {
                 new edu.sit.tutoring.model.Administrator("U-0003", "Chen Wei", "chen",
                         "chen@sit.edu.sg", "salt", "hash", true, JOINED, "Registrar"));
 
-        assertEquals(List.of("2", "2", "1", "1"), values(cards),
+        assertEquals(Arrays.asList("2", "2", "1", "1"), values(cards),
                 "accounts, subjects, open spaces, active bookings");
         assertEquals("2 active", cards.get(0).hint());
     }
@@ -117,25 +119,40 @@ class DashboardServiceTest {
     @Test
     void aBrandNewAccountSeesEmptyStatesNotZeroes() {
         Student fresh = new Student("U-0004", "Zara Idris", "zara", "zara@student.sit.edu",
-                "salt", "hash", true, JOINED, "BSc IT", 1, List.of(), List.of());
+                "salt", "hash", true, JOINED, "BSc IT", 1, Arrays.asList(), Arrays.asList());
 
         List<DashboardService.Card> cards = dashboard.cardsFor(fresh);
 
-        assertEquals(List.of("None yet", "None yet", "None yet", "None yet"), values(cards));
+        assertEquals(Arrays.asList("None yet", "None yet", "None yet", "None yet"), values(cards));
     }
 
     private static List<String> values(List<DashboardService.Card> cards) {
-        return cards.stream().map(DashboardService.Card::value).toList();
+        List<String> values = new ArrayList<>();
+        for (DashboardService.Card card : cards) {
+            values.add(card.value());
+        }
+        return values;
     }
 
     private static void deleteQuietly(Path folder) throws IOException {
+        deleteTree(folder);
+    }
+
+
+    private static void deleteTree(Path folder) throws IOException {
         if (Files.notExists(folder)) {
             return;
         }
-        try (var entries = Files.walk(folder)) {
-            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(entry);
+        if (Files.isDirectory(folder)) {
+            DirectoryStream<Path> children = Files.newDirectoryStream(folder);
+            try {
+                for (Path child : children) {
+                    deleteTree(child);
+                }
+            } finally {
+                children.close();
             }
         }
+        Files.deleteIfExists(folder);
     }
 }

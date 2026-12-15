@@ -4,7 +4,6 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -119,9 +118,28 @@ public final class MentorService {
     public List<AvailabilitySlot> listSlots(PeerMentor mentor) {
         Objects.requireNonNull(mentor, "mentor");
         List<AvailabilitySlot> sorted = new ArrayList<>(mentor.getAvailability());
-        sorted.sort(Comparator.comparing(AvailabilitySlot::getDay)
-                .thenComparing(AvailabilitySlot::getStart));
+        for (int i = 0; i < sorted.size() - 1; i++) {
+            int first = i;
+            for (int j = i + 1; j < sorted.size(); j++) {
+                if (comesBefore(sorted.get(j), sorted.get(first))) {
+                    first = j;
+                }
+            }
+            if (first != i) {
+                AvailabilitySlot held = sorted.get(i);
+                sorted.set(i, sorted.get(first));
+                sorted.set(first, held);
+            }
+        }
         return List.copyOf(sorted);
+    }
+
+    /** Earlier in the week first; on the same day the earlier start first. */
+    private static boolean comesBefore(AvailabilitySlot left, AvailabilitySlot right) {
+        if (left.getDay() != right.getDay()) {
+            return left.getDay().ordinal() < right.getDay().ordinal();
+        }
+        return left.getStart().isBefore(right.getStart());
     }
 
     /** Reads a window the way the user typed it: "Monday 09:00–10:00". */

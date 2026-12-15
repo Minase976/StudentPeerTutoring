@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -65,8 +66,14 @@ public final class DataPaths {
 
     /** Every file the store owns, in load order. Handy for "delete the data and run". */
     public List<Path> allFiles() {
-        return List.of(usersFile(), subjectsFile(), spacesFile(),
-                availabilityFile(), requestsFile(), reservationsFile());
+        List<Path> files = new ArrayList<>();
+        files.add(usersFile());
+        files.add(subjectsFile());
+        files.add(spacesFile());
+        files.add(availabilityFile());
+        files.add(requestsFile());
+        files.add(reservationsFile());
+        return files;
     }
 
     /**

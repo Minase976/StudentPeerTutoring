@@ -3,17 +3,14 @@ package edu.sit.tutoring.service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 import edu.sit.tutoring.data.DataManager;
 import edu.sit.tutoring.model.Subject;
 import edu.sit.tutoring.model.TutoringRequest;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.RequestStatus;
-import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.util.InputValidator;
 
 /**
@@ -155,12 +152,24 @@ public final class TutoringRequestService {
 
     /** Requests this user sent, newest first. */
     public List<TutoringRequest> listSent(String userId) {
-        return sorted(filter(request -> request.getStudentId().equals(userId)));
+        List<TutoringRequest> mine = new ArrayList<>();
+        for (TutoringRequest request : manager.getData().getRequests()) {
+            if (request.getStudentId().equals(userId)) {
+                mine.add(request);
+            }
+        }
+        return sorted(mine);
     }
 
     /** Requests this user received, newest first; the answerable ones are the pending ones. */
     public List<TutoringRequest> listReceived(String userId) {
-        return sorted(filter(request -> request.getTargetId().equals(userId)));
+        List<TutoringRequest> mine = new ArrayList<>();
+        for (TutoringRequest request : manager.getData().getRequests()) {
+            if (request.getTargetId().equals(userId)) {
+                mine.add(request);
+            }
+        }
+        return sorted(mine);
     }
 
     /**
@@ -168,8 +177,13 @@ public final class TutoringRequestService {
      * and rejected ones are the study-partnership history the report asks about.
      */
     public List<TutoringRequest> requestsFor(String userId) {
-        return sorted(filter(request -> request.getStudentId().equals(userId)
-                || request.getTargetId().equals(userId)));
+        List<TutoringRequest> mine = new ArrayList<>();
+        for (TutoringRequest request : manager.getData().getRequests()) {
+            if (request.getStudentId().equals(userId) || request.getTargetId().equals(userId)) {
+                mine.add(request);
+            }
+        }
+        return sorted(mine);
     }
 
     /**
@@ -178,40 +192,49 @@ public final class TutoringRequestService {
      * <p>It is a read, not a rule: nothing here changes state, and the controller still gets
      * a {@link User} it can hand back to a service.
      */
-    public Optional<User> findUser(String userId) {
+    /** @return the account with this id, or {@code null} when there is none */
+    public User findUser(String userId) {
         if (userId == null) {
-            return Optional.empty();
+            return null;
         }
         for (User user : manager.getData().getUsers()) {
             if (user.getId().equals(userId)) {
-                return Optional.of(user);
+                return user;
             }
         }
-        return Optional.empty();
+        return null;
     }
 
     /** Display name for an id, falling back to the id so a deleted account still reads. */
     public String nameOf(String userId) {
-        return findUser(userId).map(User::getFullName).orElse(userId);
+        User user = findUser(userId);
+        if (user == null) {
+            return userId;
+        }
+        return user.getFullName();
     }
 
-    public Optional<TutoringRequest> findById(String requestId) {
+    /** @return the request with this id, or {@code null} when there is none */
+    public TutoringRequest findById(String requestId) {
         if (requestId == null) {
-            return Optional.empty();
+            return null;
         }
         for (TutoringRequest request : manager.getData().getRequests()) {
             if (request.getId().equals(requestId)) {
-                return Optional.of(request);
+                return request;
             }
         }
-        return Optional.empty();
+        return null;
     }
 
     // ------------------------------------------------------------------ helpers
 
     private TutoringRequest require(String requestId) {
-        return findById(requestId).orElseThrow(() -> new IllegalArgumentException(
-                "That request is no longer in the list."));
+        TutoringRequest request = findById(requestId);
+        if (request == null) {
+            throw new IllegalArgumentException("That request is no longer in the list.");
+        }
+        return request;
     }
 
     private static void requirePending(TutoringRequest request, String action) {
@@ -222,22 +245,29 @@ public final class TutoringRequestService {
         }
     }
 
-    private List<TutoringRequest> filter(java.util.function.Predicate<TutoringRequest> keep) {
-        List<TutoringRequest> matches = new ArrayList<>();
-        for (TutoringRequest request : manager.getData().getRequests()) {
-            if (keep.test(request)) {
-                matches.add(request);
-            }
-        }
-        return matches;
-    }
-
     /** Newest first, and by id for two requests made on the same day, so order is stable. */
     private static List<TutoringRequest> sorted(List<TutoringRequest> requests) {
-        requests.sort(Comparator.comparing(TutoringRequest::getCreatedAt)
-                .thenComparing(TutoringRequest::getId)
-                .reversed());
+        for (int i = 0; i < requests.size() - 1; i++) {
+            int first = i;
+            for (int j = i + 1; j < requests.size(); j++) {
+                if (comesFirst(requests.get(j), requests.get(first))) {
+                    first = j;
+                }
+            }
+            if (first != i) {
+                TutoringRequest held = requests.get(i);
+                requests.set(i, requests.get(first));
+                requests.set(first, held);
+            }
+        }
         return List.copyOf(requests);
+    }
+
+    private static boolean comesFirst(TutoringRequest left, TutoringRequest right) {
+        if (!left.getCreatedAt().equals(right.getCreatedAt())) {
+            return left.getCreatedAt().isAfter(right.getCreatedAt());
+        }
+        return left.getId().compareTo(right.getId()) > 0;
     }
 
     private String requireCatalogued(String subjectCode) {

@@ -11,7 +11,6 @@ import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.Comparator;
 import java.util.List;
 
 import edu.sit.tutoring.data.DataManager;
@@ -21,6 +20,10 @@ import edu.sit.tutoring.model.PeerMentor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.nio.file.DirectoryStream;
 
 /**
  * The overlap policy (FR-09): overlapping refused, adjacent accepted.
@@ -57,7 +60,7 @@ class MentorServiceTest {
     private static PeerMentor mentor() {
         return new PeerMentor(MENTOR_ID, "Amina Yusuf", "amina", "amina@student.sit.edu",
                 "salt", "hash", true, LocalDate.of(2026, 11, 26),
-                List.of("PROG1"), List.of());
+                Arrays.asList("PROG1"), Arrays.asList());
     }
 
     private static AvailabilitySlot slot(String id, DayOfWeek day, String start, String end) {
@@ -79,8 +82,12 @@ class MentorServiceTest {
         PeerMentor mentor = mentor();
         service.addSlot(mentor, slot("SLT-0001", DayOfWeek.MONDAY, "09:00", "10:00"));
 
-        IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
-                () -> service.addSlot(mentor, slot("SLT-0002", DayOfWeek.MONDAY, "09:30", "10:30")));
+        IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                service.addSlot(mentor, slot("SLT-0002", DayOfWeek.MONDAY, "09:30", "10:30"));
+            }
+        });
 
         assertTrue(refusal.getMessage().contains("overlaps"), refusal.getMessage());
         assertTrue(refusal.getMessage().contains("Monday 09:00–10:00"), refusal.getMessage());
@@ -93,8 +100,12 @@ class MentorServiceTest {
         PeerMentor mentor = mentor();
         service.addSlot(mentor, slot("SLT-0001", DayOfWeek.MONDAY, "09:00", "10:00"));
 
-        assertThrows(IllegalArgumentException.class,
-                () -> service.addSlot(mentor, slot("SLT-0002", DayOfWeek.MONDAY, "09:59", "10:01")));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                service.addSlot(mentor, slot("SLT-0002", DayOfWeek.MONDAY, "09:59", "10:01"));
+            }
+        });
     }
 
     @Test
@@ -103,8 +114,12 @@ class MentorServiceTest {
         service.addSlot(mentor, slot("SLT-0001", DayOfWeek.WEDNESDAY, "14:00", "15:00"));
 
         // Same numbers, different id: a duplication, not a rearrangement of one row.
-        IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
-                () -> service.addSlot(mentor, slot("SLT-0002", DayOfWeek.WEDNESDAY, "14:00", "15:00")));
+        IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                service.addSlot(mentor, slot("SLT-0002", DayOfWeek.WEDNESDAY, "14:00", "15:00"));
+            }
+        });
 
         assertTrue(refusal.getMessage().contains("already"), refusal.getMessage());
     }
@@ -145,8 +160,12 @@ class MentorServiceTest {
         AvailabilitySlot spaceSlot = new AvailabilitySlot("SLT-0001", AvailabilitySlot.OWNER_SPACE,
                 "SPC-0001", DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(10, 0));
 
-        IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
-                () -> service.addSlot(mentor, spaceSlot));
+        IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                service.addSlot(mentor, spaceSlot);
+            }
+        });
 
         assertTrue(refusal.getMessage().contains("another owner"), refusal.getMessage());
         assertEquals(0, mentor.getAvailability().size());
@@ -170,8 +189,11 @@ class MentorServiceTest {
         service.addSlot(mentor, slot("SLT-0002", DayOfWeek.MONDAY, "14:00", "15:00"));
         service.addSlot(mentor, slot("SLT-0003", DayOfWeek.MONDAY, "09:00", "10:00"));
 
-        assertEquals(List.of(DayOfWeek.MONDAY, DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
-                service.listSlots(mentor).stream().map(AvailabilitySlot::getDay).toList());
+        List<DayOfWeek> days = new ArrayList<>();
+        for (AvailabilitySlot listed : service.listSlots(mentor)) {
+            days.add(listed.getDay());
+        }
+        assertEquals(Arrays.asList(DayOfWeek.MONDAY, DayOfWeek.MONDAY, DayOfWeek.FRIDAY), days);
         assertEquals(LocalTime.of(9, 0), service.listSlots(mentor).get(0).getStart());
     }
 
@@ -192,13 +214,24 @@ class MentorServiceTest {
     }
 
     private static void deleteQuietly(Path folder) throws IOException {
+        deleteTree(folder);
+    }
+
+
+    private static void deleteTree(Path folder) throws IOException {
         if (Files.notExists(folder)) {
             return;
         }
-        try (var entries = Files.walk(folder)) {
-            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(entry);
+        if (Files.isDirectory(folder)) {
+            DirectoryStream<Path> children = Files.newDirectoryStream(folder);
+            try {
+                for (Path child : children) {
+                    deleteTree(child);
+                }
+            } finally {
+                children.close();
             }
         }
+        Files.deleteIfExists(folder);
     }
 }

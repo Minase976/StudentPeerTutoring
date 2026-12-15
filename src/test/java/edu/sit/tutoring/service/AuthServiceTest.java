@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +21,8 @@ import edu.sit.tutoring.model.PeerMentor;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.UserRole;
 import edu.sit.tutoring.util.InvalidLoginException;
+import org.junit.jupiter.api.function.Executable;
+import java.nio.file.DirectoryStream;
 
 /**
  * The account rules (FR-01–FR-03): a registration reaches the CSV, a wrong password and an
@@ -88,34 +89,72 @@ class AuthServiceTest {
     void duplicateUsernameIsRefusedCaseInsensitivelyEvenAfterARestart() {
         registerAmina();
 
-        IllegalArgumentException onSameSession = assertThrows(IllegalArgumentException.class,
-                () -> auth.register("Someone Else", "Amina", "else@student.sit.edu",
-                        PASSWORD.toCharArray(), UserRole.STUDENT, "BSc IT", 1));
+        IllegalArgumentException onSameSession = assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.register("Someone Else", "Amina", "else@student.sit.edu",
+                        PASSWORD.toCharArray(), UserRole.STUDENT, "BSc IT", 1);
+            }
+        });
         assertTrue(onSameSession.getMessage().contains("already taken"));
 
         DataManager reopened = new DataManager(new DataPaths(ROOT));
         reopened.loadAll();
         AuthService afterRestart = new AuthService(reopened);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> afterRestart.register("Someone Else", "AMINA", "else@student.sit.edu",
-                        PASSWORD.toCharArray(), UserRole.STUDENT, "BSc IT", 1));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                afterRestart.register("Someone Else", "AMINA", "else@student.sit.edu",
+                        PASSWORD.toCharArray(), UserRole.STUDENT, "BSc IT", 1);
+            }
+        });
     }
 
     @Test
     void registrationRefusesBlankFieldsAndShortPasswords() {
-        assertThrows(IllegalArgumentException.class, () -> auth.register(" ", "u1",
-                "u1@student.sit.edu", PASSWORD.toCharArray(), UserRole.STUDENT, "BSc IT", 1));
-        assertThrows(IllegalArgumentException.class, () -> auth.register("Name", " ",
-                "u1@student.sit.edu", PASSWORD.toCharArray(), UserRole.STUDENT, "BSc IT", 1));
-        assertThrows(IllegalArgumentException.class, () -> auth.register("Name", "u1", "",
-                PASSWORD.toCharArray(), UserRole.STUDENT, "BSc IT", 1));
-        assertThrows(IllegalArgumentException.class, () -> auth.register("Name", "u1",
-                "u1@student.sit.edu", "short".toCharArray(), UserRole.STUDENT, "BSc IT", 1));
-        assertThrows(IllegalArgumentException.class, () -> auth.register("Name", "u1",
-                "u1@student.sit.edu", PASSWORD.toCharArray(), UserRole.STUDENT, "", 1));
-        assertThrows(IllegalArgumentException.class, () -> auth.register("Name", "u1",
-                "u1@student.sit.edu", PASSWORD.toCharArray(), UserRole.STUDENT, "BSc IT", 0));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.register(" ", "u1",
+                "u1@student.sit.edu", PASSWORD.toCharArray(), UserRole.STUDENT, "BSc IT", 1);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.register("Name", " ",
+                "u1@student.sit.edu", PASSWORD.toCharArray(), UserRole.STUDENT, "BSc IT", 1);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.register("Name", "u1", "",
+                PASSWORD.toCharArray(), UserRole.STUDENT, "BSc IT", 1);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.register("Name", "u1",
+                "u1@student.sit.edu", "short".toCharArray(), UserRole.STUDENT, "BSc IT", 1);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.register("Name", "u1",
+                "u1@student.sit.edu", PASSWORD.toCharArray(), UserRole.STUDENT, "", 1);
+            }
+        });
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.register("Name", "u1",
+                "u1@student.sit.edu", PASSWORD.toCharArray(), UserRole.STUDENT, "BSc IT", 0);
+            }
+        });
 
         assertTrue(manager.getData().getUsers().isEmpty(), "nothing may be stored on a refusal");
     }
@@ -126,8 +165,13 @@ class AuthServiceTest {
                 PASSWORD.toCharArray(), UserRole.PEER_MENTOR, "", 0);
         assertInstanceOf(PeerMentor.class, mentor);
 
-        assertThrows(IllegalArgumentException.class, () -> auth.register("Chen Wei", "admin",
-                "chen@sit.edu.sg", PASSWORD.toCharArray(), UserRole.ADMINISTRATOR, "", 0));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.register("Chen Wei", "admin",
+                "chen@sit.edu.sg", PASSWORD.toCharArray(), UserRole.ADMINISTRATOR, "", 0);
+            }
+        });
     }
 
     // ------------------------------------------------------------------ login
@@ -136,10 +180,18 @@ class AuthServiceTest {
     void unknownUserAndWrongPasswordGiveTheSameMessage() {
         registerAmina();
 
-        InvalidLoginException unknown = assertThrows(InvalidLoginException.class,
-                () -> auth.login("nobody", PASSWORD.toCharArray()));
-        InvalidLoginException wrong = assertThrows(InvalidLoginException.class,
-                () -> auth.login("amina", "Sit#2026!pasS".toCharArray()));
+        InvalidLoginException unknown = assertThrows(InvalidLoginException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.login("nobody", PASSWORD.toCharArray());
+            }
+        });
+        InvalidLoginException wrong = assertThrows(InvalidLoginException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.login("amina", "Sit#2026!pasS".toCharArray());
+            }
+        });
 
         assertEquals(InvalidLoginException.NEUTRAL_MESSAGE, unknown.getMessage());
         assertEquals(unknown.getMessage(), wrong.getMessage(),
@@ -148,8 +200,12 @@ class AuthServiceTest {
 
     @Test
     void blankCredentialsAreRefusedWithTheSameNeutralMessage() {
-        InvalidLoginException blank = assertThrows(InvalidLoginException.class,
-                () -> auth.login("  ", PASSWORD.toCharArray()));
+        InvalidLoginException blank = assertThrows(InvalidLoginException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.login("  ", PASSWORD.toCharArray());
+            }
+        });
 
         assertEquals(InvalidLoginException.NEUTRAL_MESSAGE, blank.getMessage());
     }
@@ -164,8 +220,12 @@ class AuthServiceTest {
         auth.changePassword(user, PASSWORD.toCharArray(), "New#2026!pass".toCharArray());
 
         assertNotEquals(oldHash, user.getPasswordHash());
-        assertThrows(InvalidLoginException.class,
-                () -> auth.login("amina", PASSWORD.toCharArray()));
+        assertThrows(InvalidLoginException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.login("amina", PASSWORD.toCharArray());
+            }
+        });
 
         String usersCsv = Files.readString(new DataPaths(ROOT).usersFile());
         assertTrue(usersCsv.contains(user.getPasswordHash()), "the new hash must be saved");
@@ -183,9 +243,13 @@ class AuthServiceTest {
         User user = registerAmina();
         String hash = user.getPasswordHash();
 
-        InvalidLoginException refused = assertThrows(InvalidLoginException.class,
-                () -> auth.changePassword(user, "not-my-password".toCharArray(),
-                        "New#2026!pass".toCharArray()));
+        InvalidLoginException refused = assertThrows(InvalidLoginException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.changePassword(user, "not-my-password".toCharArray(),
+                        "New#2026!pass".toCharArray());
+            }
+        });
 
         assertTrue(refused.getMessage().contains("current password"));
         assertEquals(hash, user.getPasswordHash(), "a refused change must not touch the store");
@@ -195,8 +259,12 @@ class AuthServiceTest {
     void changePasswordRefusesAShortNewPassword() {
         User user = registerAmina();
 
-        assertThrows(IllegalArgumentException.class,
-                () -> auth.changePassword(user, PASSWORD.toCharArray(), "short".toCharArray()));
+        assertThrows(IllegalArgumentException.class, new Executable() {
+            @Override
+            public void execute() {
+                auth.changePassword(user, PASSWORD.toCharArray(), "short".toCharArray());
+            }
+        });
         assertEquals(user, auth.login("amina", PASSWORD.toCharArray()));
     }
 
@@ -208,13 +276,24 @@ class AuthServiceTest {
     }
 
     private static void deleteQuietly(Path folder) throws IOException {
+        deleteTree(folder);
+    }
+
+
+    private static void deleteTree(Path folder) throws IOException {
         if (Files.notExists(folder)) {
             return;
         }
-        try (var entries = Files.walk(folder)) {
-            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(entry);
+        if (Files.isDirectory(folder)) {
+            DirectoryStream<Path> children = Files.newDirectoryStream(folder);
+            try {
+                for (Path child : children) {
+                    deleteTree(child);
+                }
+            } finally {
+                children.close();
             }
         }
+        Files.deleteIfExists(folder);
     }
 }

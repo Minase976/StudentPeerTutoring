@@ -2,6 +2,8 @@ package edu.sit.tutoring.ui;
 
 import java.io.IOException;
 import java.net.URL;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -43,17 +45,25 @@ public final class SceneNavigator {
     private static final double HEIGHT = 600;
 
     /** Screens anyone may open, signed in or not. */
-    private static final Set<String> PUBLIC_ROUTES = Set.of(LOGIN, REGISTER);
+    private static final Set<String> PUBLIC_ROUTES = new HashSet<>();
+
+    static {
+        PUBLIC_ROUTES.add(LOGIN);
+        PUBLIC_ROUTES.add(REGISTER);
+    }
 
     /**
      * Route → the one role that owns it. A route in neither this map nor
      * {@link #PUBLIC_ROUTES} needs a session but no particular role, which is where Profile
      * sits until each role gets its own version.
      */
-    private static final Map<String, UserRole> ROLE_ROUTES = Map.of(
-            STUDENT_DASHBOARD, UserRole.STUDENT,
-            MENTOR_DASHBOARD, UserRole.PEER_MENTOR,
-            ADMIN_DASHBOARD, UserRole.ADMINISTRATOR);
+    private static final Map<String, UserRole> ROLE_ROUTES = new HashMap<>();
+
+    static {
+        ROLE_ROUTES.put(STUDENT_DASHBOARD, UserRole.STUDENT);
+        ROLE_ROUTES.put(MENTOR_DASHBOARD, UserRole.PEER_MENTOR);
+        ROLE_ROUTES.put(ADMIN_DASHBOARD, UserRole.ADMINISTRATOR);
+    }
 
     private final Stage stage;
     private final SessionContext session;
@@ -118,11 +128,16 @@ public final class SceneNavigator {
     /** The dashboard a role lands on; also what the sidebar marks as the active entry. */
     public static String dashboardRoute(UserRole role) {
         Objects.requireNonNull(role, "role");
-        return switch (role) {
-            case STUDENT -> STUDENT_DASHBOARD;
-            case PEER_MENTOR -> MENTOR_DASHBOARD;
-            case ADMINISTRATOR -> ADMIN_DASHBOARD;
-        };
+        switch (role) {
+            case STUDENT:
+                return STUDENT_DASHBOARD;
+            case PEER_MENTOR:
+                return MENTOR_DASHBOARD;
+            case ADMINISTRATOR:
+                return ADMIN_DASHBOARD;
+            default:
+                throw new IllegalArgumentException("Unknown role " + role);
+        }
     }
 
     /**
@@ -172,7 +187,13 @@ public final class SceneNavigator {
         }
 
         FXMLLoader loader = new FXMLLoader(resource);
-        loader.setControllerFactory(this::createController);
+        final SceneNavigator navigator = this;
+        loader.setControllerFactory(new javafx.util.Callback<Class<?>, Object>() {
+            @Override
+            public Object call(Class<?> type) {
+                return navigator.createController(type);
+            }
+        });
         try {
             return loader.load();
         } catch (IOException cause) {
@@ -200,19 +221,26 @@ public final class SceneNavigator {
     }
 
     private static String titleFor(UserRole role) {
-        return switch (role) {
-            case STUDENT -> "Student dashboard";
-            case PEER_MENTOR -> "Peer mentor dashboard";
-            case ADMINISTRATOR -> "Administrator dashboard";
-        };
+        switch (role) {
+            case STUDENT:
+                return "Student dashboard";
+            case PEER_MENTOR:
+                return "Peer mentor dashboard";
+            case ADMINISTRATOR:
+                return "Administrator dashboard";
+            default:
+                return APP_TITLE;
+        }
     }
 
     /** {@code null} when the sidebar label is the better title; only shared screens need one. */
     public static String titleForRoute(String fxmlPath) {
-        return switch (fxmlPath) {
-            case TUTORING -> "Tutoring";
-            case RESERVATIONS -> "Reservations";
-            default -> null;
-        };
+        if (TUTORING.equals(fxmlPath)) {
+            return "Tutoring";
+        }
+        if (RESERVATIONS.equals(fxmlPath)) {
+            return "Reservations";
+        }
+        return null;
     }
 }

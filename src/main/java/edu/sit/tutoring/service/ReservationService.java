@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -143,18 +142,14 @@ public final class ReservationService {
                 mine.add(reservation);
             }
         }
-        mine.sort(Comparator.comparing(Reservation::getDate)
-                .thenComparing(Reservation::getStart)
-                .reversed());
+        sortNewestFirst(mine);
         return List.copyOf(mine);
     }
 
     /** Every booking, for the administrator's oversight table (FR-27). */
     public List<Reservation> listAll() {
         List<Reservation> all = new ArrayList<>(manager.getData().getReservations());
-        all.sort(Comparator.comparing(Reservation::getDate)
-                .thenComparing(Reservation::getStart)
-                .reversed());
+        sortNewestFirst(all);
         return List.copyOf(all);
     }
 
@@ -171,6 +166,30 @@ public final class ReservationService {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** Later date first; two bookings on one day put the later start first. */
+    private static void sortNewestFirst(List<Reservation> bookings) {
+        for (int i = 0; i < bookings.size() - 1; i++) {
+            int first = i;
+            for (int j = i + 1; j < bookings.size(); j++) {
+                if (comesFirst(bookings.get(j), bookings.get(first))) {
+                    first = j;
+                }
+            }
+            if (first != i) {
+                Reservation held = bookings.get(i);
+                bookings.set(i, bookings.get(first));
+                bookings.set(first, held);
+            }
+        }
+    }
+
+    private static boolean comesFirst(Reservation left, Reservation right) {
+        if (!left.getDate().equals(right.getDate())) {
+            return left.getDate().isAfter(right.getDate());
+        }
+        return left.getStart().isAfter(right.getStart());
+    }
 
     private TutoringRequest requireAcceptedRequest(String requestId, User caller) {
         TutoringRequest request = null;

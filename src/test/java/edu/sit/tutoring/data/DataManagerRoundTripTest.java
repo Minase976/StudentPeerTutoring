@@ -13,7 +13,6 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -33,6 +32,8 @@ import edu.sit.tutoring.model.enums.RequestStatus;
 import edu.sit.tutoring.model.enums.ReservationStatus;
 import edu.sit.tutoring.model.enums.SpaceType;
 import edu.sit.tutoring.util.PasswordUtil;
+import java.util.Arrays;
+import java.nio.file.DirectoryStream;
 
 /**
  * Day 5's done-criterion: save everything, load it back, and get the same data.
@@ -92,19 +93,19 @@ class DataManagerRoundTripTest {
 
         // Looked up in upper case on purpose: the username index is rebuilt after a load,
         // and rule 4.4.1 says usernames match case-insensitively.
-        Student student = (Student) loaded.findByUsername("AMINA").orElseThrow();
+        Student student = (Student) loaded.findByUsername("AMINA");
         assertEquals(studentId, student.getId());
         assertEquals("amina@sit.edu.sg", student.getEmail());
         assertEquals("BSc Computing", student.getProgram());
         assertEquals(2, student.getYearOfStudy());
         assertEquals(DAY, student.getCreatedAt());
-        assertEquals(List.of("CS102"), List.copyOf(student.getTeachSubjects()));
-        assertEquals(List.of("MATH101"), List.copyOf(student.getLearnSubjects()));
+        assertEquals(Arrays.asList("CS102"), List.copyOf(student.getTeachSubjects()));
+        assertEquals(Arrays.asList("MATH101"), List.copyOf(student.getLearnSubjects()));
         assertEquals(salt, student.getPasswordSalt());
         assertEquals(hash, student.getPasswordHash());
 
-        PeerMentor mentor = (PeerMentor) loaded.findByUsername("bilal").orElseThrow();
-        assertEquals(List.of("CS102"), List.copyOf(mentor.getMentorSubjects()));
+        PeerMentor mentor = (PeerMentor) loaded.findByUsername("bilal");
+        assertEquals(Arrays.asList("CS102"), List.copyOf(mentor.getMentorSubjects()));
         AvailabilitySlot mentorSlot = mentor.getAvailability().get(0);
         assertEquals(mentorId, mentorSlot.getOwnerId());
         assertEquals(AvailabilitySlot.OWNER_USER, mentorSlot.getOwnerType());
@@ -112,7 +113,7 @@ class DataManagerRoundTripTest {
         assertEquals(LocalTime.of(9, 0), mentorSlot.getStart());
         assertEquals(LocalTime.of(11, 0), mentorSlot.getEnd());
 
-        Administrator admin = (Administrator) loaded.findByUsername("admin").orElseThrow();
+        Administrator admin = (Administrator) loaded.findByUsername("admin");
         assertEquals("Course coordinator", admin.getStaffTitle());
 
         StudySpace space = loaded.getSpaces().get(0);
@@ -192,7 +193,7 @@ class DataManagerRoundTripTest {
         Path usersFile = manager.getPaths().usersFile();
         List<String> firstSave = Files.readAllLines(usersFile);
 
-        PeerMentor mentor = (PeerMentor) manager.getData().findByUsername("bilal").orElseThrow();
+        PeerMentor mentor = (PeerMentor) manager.getData().findByUsername("bilal");
         mentor.setActive(false);
         manager.saveAll();
 
@@ -229,7 +230,7 @@ class DataManagerRoundTripTest {
 
         assertEquals(2, reopened.loadAll());
         assertEquals(3, reopened.getData().getUsers().size());
-        assertTrue(reopened.getData().findByUsername("amina").isPresent());
+        assertTrue(reopened.getData().findByUsername("amina") != null);
     }
 
     // ------------------------------------------------------------------ identity
@@ -262,11 +263,11 @@ class DataManagerRoundTripTest {
         studentId = target.nextId(DataManager.ID_USER);
         data.addUser(new Student(studentId, "Amina Yusuf", "amina", "amina@sit.edu.sg",
                 salt, hash, true, DAY, "BSc Computing", 2,
-                List.of("CS102"), List.of("MATH101")));
+                Arrays.asList("CS102"), Arrays.asList("MATH101")));
 
         mentorId = target.nextId(DataManager.ID_USER);
         PeerMentor mentor = new PeerMentor(mentorId, "Bilal Khan", "bilal", "bilal@sit.edu.sg",
-                salt, hash, true, DAY.plusDays(1), List.of("CS102"), null);
+                salt, hash, true, DAY.plusDays(1), Arrays.asList("CS102"), null);
         data.addUser(mentor);
 
         data.addUser(new Administrator(target.nextId(DataManager.ID_USER), "Chen Wei", "admin",
@@ -296,13 +297,24 @@ class DataManagerRoundTripTest {
     }
 
     private static void deleteQuietly(Path folder) throws IOException {
+        deleteTree(folder);
+    }
+
+
+    private static void deleteTree(Path folder) throws IOException {
         if (Files.notExists(folder)) {
             return;
         }
-        try (var entries = Files.walk(folder)) {
-            for (Path entry : entries.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(entry);
+        if (Files.isDirectory(folder)) {
+            DirectoryStream<Path> children = Files.newDirectoryStream(folder);
+            try {
+                for (Path child : children) {
+                    deleteTree(child);
+                }
+            } finally {
+                children.close();
             }
         }
+        Files.deleteIfExists(folder);
     }
 }

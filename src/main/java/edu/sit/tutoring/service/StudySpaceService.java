@@ -4,7 +4,6 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -34,9 +33,6 @@ public final class StudySpaceService {
     /** A tutoring pair needs two seats; one seat is a desk, not a study space (FR-12). */
     public static final int MIN_CAPACITY = 2;
 
-    private static final Set<DayOfWeek> WEEKEND =
-            Set.of(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY);
-
     private final DataManager manager;
 
     public StudySpaceService() {
@@ -52,7 +48,19 @@ public final class StudySpaceService {
     /** Every space, active or retired: the admin list has to be able to reactivate one. */
     public List<StudySpace> listSpaces() {
         List<StudySpace> spaces = new ArrayList<>(manager.getData().getSpaces());
-        spaces.sort(Comparator.comparing(StudySpace::getName));
+        for (int i = 0; i < spaces.size() - 1; i++) {
+            int first = i;
+            for (int j = i + 1; j < spaces.size(); j++) {
+                if (spaces.get(j).getName().compareTo(spaces.get(first).getName()) < 0) {
+                    first = j;
+                }
+            }
+            if (first != i) {
+                StudySpace held = spaces.get(i);
+                spaces.set(i, spaces.get(first));
+                spaces.set(first, held);
+            }
+        }
         return List.copyOf(spaces);
     }
 
@@ -117,8 +125,19 @@ public final class StudySpaceService {
     public List<AvailabilitySlot> listSlotsFor(StudySpace space) {
         Objects.requireNonNull(space, "space");
         List<AvailabilitySlot> slots = new ArrayList<>(space.getSlots());
-        slots.sort(Comparator.comparing(AvailabilitySlot::getDay)
-                .thenComparing(AvailabilitySlot::getStart));
+        for (int i = 0; i < slots.size() - 1; i++) {
+            int first = i;
+            for (int j = i + 1; j < slots.size(); j++) {
+                if (comesBefore(slots.get(j), slots.get(first))) {
+                    first = j;
+                }
+            }
+            if (first != i) {
+                AvailabilitySlot held = slots.get(i);
+                slots.set(i, slots.get(first));
+                slots.set(first, held);
+            }
+        }
         return List.copyOf(slots);
     }
 
@@ -197,8 +216,19 @@ public final class StudySpaceService {
             }
         }
 
-        available.sort(Comparator.comparingInt(StudySpace::getCapacity)
-                .thenComparing(StudySpace::getId));
+        for (int i = 0; i < available.size() - 1; i++) {
+            int first = i;
+            for (int j = i + 1; j < available.size(); j++) {
+                if (comesFirst(available.get(j), available.get(first))) {
+                    first = j;
+                }
+            }
+            if (first != i) {
+                StudySpace held = available.get(i);
+                available.set(i, available.get(first));
+                available.set(first, held);
+            }
+        }
         return List.copyOf(available);
     }
 
@@ -226,7 +256,7 @@ public final class StudySpaceService {
 
         Set<DayOfWeek> weekdays = new LinkedHashSet<>();
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
-            if (!WEEKEND.contains(date.getDayOfWeek())) {
+            if (!isWeekend(date.getDayOfWeek())) {
                 weekdays.add(date.getDayOfWeek());
             }
         }
@@ -247,6 +277,26 @@ public final class StudySpaceService {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    private static boolean isWeekend(DayOfWeek day) {
+        return day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY;
+    }
+
+    /** Earlier in the week first; on the same day the earlier start first. */
+    private static boolean comesBefore(AvailabilitySlot left, AvailabilitySlot right) {
+        if (left.getDay() != right.getDay()) {
+            return left.getDay().ordinal() < right.getDay().ordinal();
+        }
+        return left.getStart().isBefore(right.getStart());
+    }
+
+    /** The smallest room first; two rooms of one size fall back to the smaller id. */
+    private static boolean comesFirst(StudySpace left, StudySpace right) {
+        if (left.getCapacity() != right.getCapacity()) {
+            return left.getCapacity() < right.getCapacity();
+        }
+        return left.getId().compareTo(right.getId()) < 0;
+    }
 
     private StudySpace requireStored(StudySpace space) {
         Objects.requireNonNull(space, "space");
