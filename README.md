@@ -8,10 +8,13 @@ Java 25 · JavaFX (FXML + CSS) · Maven · CSV persistence.
 - User registration and login with PBKDF2 password hashing
 - Student and peer mentor profiles with subject selection
 - Availability slots with overlap checks
+- Tutoring requests: find a match, send, accept, reject or cancel
+- Study space reservations with double-booking checks
 - Study space management and bulk weekday slot creation
-- Administrator dashboard for users, subjects and spaces
+- Role dashboards for student, peer mentor and administrator
+- Switch account button on every screen
 - CSV-based persistence with atomic writes
-- Reusable JavaFX components and light/dark theme support
+- Reusable JavaFX components and a shared stylesheet
 
 ## Requirements
 
@@ -54,6 +57,18 @@ data/                      runtime CSV files, created on first run
 ```bash
 ./mvnw test
 ```
+
+## Demo accounts
+
+When the data folder is empty, the app adds demo accounts. Password: `Password123!`
+
+| Role | Username |
+| --- | --- |
+| Administrator | `chen` |
+| Peer mentor | `bilal` |
+| Student | `amina`, `zara` |
+
+The app also adds the administrator `chen` when the data has no administrator account.
 
 ## Data storage
 

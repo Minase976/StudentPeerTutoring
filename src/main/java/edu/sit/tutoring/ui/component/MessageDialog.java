@@ -1,5 +1,7 @@
 package edu.sit.tutoring.ui.component;
 
+import java.util.Optional;
+
 import javafx.geometry.Insets;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -9,22 +11,13 @@ import javafx.scene.control.TextArea;
 import javafx.scene.layout.VBox;
 
 /**
- * "Write a short message, then send or cancel."
- *
- * <p>A dialog is built here rather than in an FXML file for the same reason as the other
- * components: the one loader in the application is {@code SceneNavigator} (rule 4). It is a
- * real dialog rather than a screen because the message belongs to one action — a screen
- * would lose the match the person just chose.
- *
- * <p>{@link #ask} returns {@code null} when the dialog is cancelled, so the caller cannot
- * mistake "closed the window" for "sent an empty message".
+ * Dialog for writing a short request message.
  */
 public final class MessageDialog {
 
     private MessageDialog() {
     }
 
-    /** @return the typed message, or {@code null} when the dialog was cancelled */
     public static String ask(String header, String content, int maxLength) {
         Dialog<String> dialog = new Dialog<>();
         dialog.setTitle("Send request");
@@ -38,8 +31,6 @@ public final class MessageDialog {
         Label counter = new Label("0 / " + maxLength + " characters");
         counter.getStyleClass().add("hint-label");
         area.textProperty().addListener((observable, oldText, newText) -> {
-            // Trim here, not on send: a length limit the person only meets after clicking is
-            // a limit they cannot see.
             if (newText.length() > maxLength) {
                 area.setText(oldText);
                 return;
@@ -56,10 +47,7 @@ public final class MessageDialog {
         dialog.getDialogPane().getButtonTypes().setAll(send, cancel);
 
         dialog.setResultConverter(button -> button == send ? area.getText() : null);
-        java.util.Optional<String> result = dialog.showAndWait();
-        if (result.isPresent()) {
-            return result.get();
-        }
-        return null;
+        Optional<String> result = dialog.showAndWait();
+        return result.isPresent() ? result.get() : null;
     }
 }

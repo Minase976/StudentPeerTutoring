@@ -5,15 +5,7 @@ import java.util.Objects;
 
 import edu.sit.tutoring.model.enums.RequestStatus;
 
-/**
- * A study or mentoring request sent from one user to another (FR-17…FR-20).
- *
- * <p>It stores user <em>ids</em>, not {@code User} objects, for the same reason the subject
- * sets store codes: the CSV row must survive a restart, and ids are what the file holds.
- *
- * <p>Changing the status is left to the request service; this class only guards its own
- * state so a request can never exist with a null status or an impossible date pair.
- */
+/** A request from one user to another for study help. */
 public final class TutoringRequest {
 
     private final String id;
@@ -22,20 +14,12 @@ public final class TutoringRequest {
     private final String subjectCode;
     private final String message;
     private final LocalDate createdAt;
-
     private RequestStatus status;
-
-    /** Null while the request is pending; set when the recipient answers. */
     private LocalDate respondedAt;
 
-    public TutoringRequest(String id,
-                           String studentId,
-                           String targetId,
-                           String subjectCode,
-                           String message,
-                           RequestStatus status,
-                           LocalDate createdAt,
-                           LocalDate respondedAt) {
+    public TutoringRequest(String id, String studentId, String targetId,
+                           String subjectCode, String message, RequestStatus status,
+                           LocalDate createdAt, LocalDate respondedAt) {
         this.id = ModelChecks.requireText(id, "id");
         this.studentId = ModelChecks.requireText(studentId, "studentId");
         this.targetId = ModelChecks.requireText(targetId, "targetId");
@@ -82,10 +66,6 @@ public final class TutoringRequest {
         return status == RequestStatus.PENDING;
     }
 
-    /**
-     * Records the recipient's answer. Kept as one method so the status and the answer date
-     * can never drift apart; who is allowed to call it is the service's decision (FR-18).
-     */
     public void respond(RequestStatus answer, LocalDate when) {
         if (answer == RequestStatus.PENDING) {
             throw new IllegalArgumentException("A response cannot set the status back to PENDING");
@@ -94,7 +74,6 @@ public final class TutoringRequest {
         this.respondedAt = Objects.requireNonNull(when, "when");
     }
 
-    /** The sender withdraws their own request (FR-20); no recipient answer is involved. */
     public void cancel(LocalDate when) {
         this.status = RequestStatus.CANCELLED;
         this.respondedAt = Objects.requireNonNull(when, "when");

@@ -6,14 +6,7 @@ import java.util.Objects;
 
 import edu.sit.tutoring.model.enums.ReservationStatus;
 
-/**
- * A booking of a space for one concrete date and time window (FR-24, FR-25).
- *
- * <p>It is a separate entity from {@link AvailabilitySlot}: a slot is a <em>weekly</em>
- * rule ("open Tuesdays 09:00–11:00"), a reservation is a <em>one-off</em> claim on a date
- * ("booked Tue 1 Dec 09:00–10:00"). Confusing the two is what makes double booking hard to
- * reason about, so the two types stay apart.
- */
+/** One booking of a study space for a date and time. */
 public final class Reservation {
 
     private final String id;
@@ -24,18 +17,11 @@ public final class Reservation {
     private final LocalTime start;
     private final LocalTime end;
     private final LocalDate createdAt;
-
     private ReservationStatus status;
 
-    public Reservation(String id,
-                       String requestId,
-                       String spaceId,
-                       String reservedById,
-                       LocalDate date,
-                       LocalTime start,
-                       LocalTime end,
-                       ReservationStatus status,
-                       LocalDate createdAt) {
+    public Reservation(String id, String requestId, String spaceId, String reservedById,
+                       LocalDate date, LocalTime start, LocalTime end,
+                       ReservationStatus status, LocalDate createdAt) {
         this.id = ModelChecks.requireText(id, "id");
         this.requestId = ModelChecks.requireText(requestId, "requestId");
         this.spaceId = ModelChecks.requireText(spaceId, "spaceId");
@@ -45,10 +31,8 @@ public final class Reservation {
         this.end = Objects.requireNonNull(end, "end");
         this.status = Objects.requireNonNull(status, "status");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
-
         if (!start.isBefore(end)) {
-            throw new IllegalArgumentException(
-                    "start " + start + " must be before end " + end);
+            throw new IllegalArgumentException("start " + start + " must be before end " + end);
         }
     }
 
@@ -92,15 +76,11 @@ public final class Reservation {
         return status == ReservationStatus.ACTIVE;
     }
 
-    /** Cancelling keeps the row and only flips the status (blueprint 4.4 rule 3). */
     public void cancel() {
         this.status = ReservationStatus.CANCELLED;
     }
 
-    /**
-     * True when this booking and the candidate window are on the same date and overlap.
-     * Used by the reservation service to refuse a double booking (FR-24).
-     */
+    /** True when this booking and another window are on the same date and share time. */
     public boolean clashesWith(LocalDate otherDate, LocalTime otherStart, LocalTime otherEnd) {
         Objects.requireNonNull(otherDate, "otherDate");
         Objects.requireNonNull(otherStart, "otherStart");

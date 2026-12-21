@@ -11,30 +11,12 @@ import edu.sit.tutoring.data.DataManager;
 import edu.sit.tutoring.model.AvailabilitySlot;
 import edu.sit.tutoring.model.PeerMentor;
 import edu.sit.tutoring.model.Student;
+import edu.sit.tutoring.model.Subject;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.util.InputValidator;
 import edu.sit.tutoring.util.MatchResult;
 
-/**
- * "Who can help me with this subject, at this time?" (FR-15, FR-16).
- *
- * <p>The result is ordered by an explicit score, so the same question gives the same answer
- * twice — which is the whole of the done-criterion. Ties are broken by id, never by
- * insertion order, because insertion order is whatever the CSV happened to hold.
- *
- * <p>Scoring for a mentor search:
- * <pre>
- *   subject in the mentor's list          required   (+3 points)
- *   a window on the asked day             required   (+2 points)
- *   that window starts at or before the asked start  (+1 point)
- * </pre>
- * The two bonuses are not decoration: a mentor free on the asked day is a better answer than
- * one whose window merely contains the time by luck, and a window that starts earlier is
- * more likely to be a real, unhurried sitting.
- *
- * <p>Every candidate must also be active: a deactivated account cannot help, so ranking it
- * would only waste the student's attention.
- */
+/** Finds mentors or student partners for a subject. */
 public final class MatchingService {
 
     private final DataManager manager;
@@ -47,13 +29,7 @@ public final class MatchingService {
         this.manager = Objects.requireNonNull(manager, "manager");
     }
 
-    /**
-     * Mentors who teach the subject and are free in the window.
-     *
-     * @param day   the day the student wants; {@code null} means "any day"
-     * @param start the window start; ignored when {@code day} is null
-     * @param end   the window end; ignored when {@code day} is null
-     */
+    /** Active mentors who teach the subject and are free in the given window. */
     public List<MatchResult> findMatches(String subjectCode, DayOfWeek day,
                                          LocalTime start, LocalTime end) {
         String code = requireCatalogued(subjectCode);
@@ -78,7 +54,7 @@ public final class MatchingService {
             if (windowed) {
                 AvailabilitySlot slot = coveringSlot(mentor.getAvailability(), day, start, end);
                 if (slot == null) {
-                    continue;   // covers the subject but not the time: not an answer
+                    continue;
                 }
                 score += 2;
                 if (!slot.getStart().isAfter(start)) {
@@ -95,12 +71,7 @@ public final class MatchingService {
         return ranked(matches);
     }
 
-    /**
-     * Other students who can teach the subject (FR-16), ranked by how many subjects the two
-     * accounts share, then by id.
-     *
-     * @param me the calling student, excluded from the results
-     */
+    /** Active students who can teach the subject, excluding the caller. */
     public List<MatchResult> findPartnerMatches(User me, String subjectCode) {
         Objects.requireNonNull(me, "me");
         String code = requireCatalogued(subjectCode);
@@ -120,8 +91,7 @@ public final class MatchingService {
 
             int shared = 0;
             if (me instanceof Student) {
-                Student mine = (Student) me;
-                for (String subject : mine.getTeachSubjects()) {
+                for (String subject : ((Student) me).getTeachSubjects()) {
                     if (student.getTeachSubjects().contains(subject)) {
                         shared++;
                     }
@@ -130,8 +100,8 @@ public final class MatchingService {
 
             int score = 3 + shared;
             String reason = "Can teach " + code
-                    + (shared == 0 ? "" : " · " + shared + " subject" + (shared == 1 ? "" : "s")
-                            + " in common");
+                    + (shared == 0 ? "" : " · " + shared + " subject"
+                            + (shared == 1 ? "" : "s") + " in common");
             matches.add(new MatchResult(student.getId(), student.getFullName(),
                     student.getRole(), score, reason));
         }
@@ -139,32 +109,15 @@ public final class MatchingService {
         return ranked(matches);
     }
 
-    // ------------------------------------------------------------------ helpers
-
-    /** Highest score first, then by id: a total order, so two runs agree exactly. */
+    /** Highest score first; equal scores use the smaller user id. */
     private static List<MatchResult> ranked(List<MatchResult> matches) {
-        for (int i = 0; i < matches.size() - 1; i++) {
-            int first = i;
-            for (int j = i + 1; j < matches.size(); j++) {
-                if (comesFirst(matches.get(j), matches.get(first))) {
-                    first = j;
-                }
+        matches.sort((left, right) -> {
+            if (left.score() != right.score()) {
+                return right.score() - left.score();
             }
-            if (first != i) {
-                MatchResult held = matches.get(i);
-                matches.set(i, matches.get(first));
-                matches.set(first, held);
-            }
-        }
+            return left.userId().compareTo(right.userId());
+        });
         return List.copyOf(matches);
-    }
-
-    /** Higher score first; two equal scores fall back to the smaller user id. */
-    private static boolean comesFirst(MatchResult left, MatchResult right) {
-        if (left.score() != right.score()) {
-            return left.score() > right.score();
-        }
-        return left.userId().compareTo(right.userId()) < 0;
     }
 
     private static boolean teaches(Set<String> subjects, String code) {
@@ -188,7 +141,7 @@ public final class MatchingService {
 
     private String requireCatalogued(String subjectCode) {
         String requested = InputValidator.requireText(subjectCode, "Choose a subject first.");
-        for (edu.sit.tutoring.model.Subject subject : manager.getData().getSubjects()) {
+        for (Subject subject : manager.getData().getSubjects()) {
             if (subject.getCode().equalsIgnoreCase(requested)) {
                 return subject.getCode();
             }

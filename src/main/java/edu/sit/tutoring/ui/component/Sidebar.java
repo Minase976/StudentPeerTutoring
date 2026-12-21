@@ -7,6 +7,7 @@ import java.util.Objects;
 import edu.sit.tutoring.model.enums.UserRole;
 import edu.sit.tutoring.ui.SceneNavigator;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -15,23 +16,10 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * The 220 px navigation column (blueprint 5): dark background, white labels, and one orange
- * left bar on the screen you are already looking at.
- *
- * <p>The entries are a function of the role — {@link #itemsFor(UserRole)} — so "a student
- * never sees the admin entries" is decided by one method that can be tested without a
- * window, rather than by whichever controller happened to hide a button.
- *
- * <p>Built in Java rather than from its own FXML for the same reason as
- * {@link AvailabilityEditor}: architecture rule 4 allows a loader only inside
- * {@link SceneNavigator}. A screen still hosts it declaratively, with {@code <Sidebar/>}.
- *
- * <p>An entry whose screen does not exist yet is listed but disabled. The blueprint's
- * navigation map is visible today while nothing clicks into a missing file.
+ * Navigation column on the left side of the screen.
  */
 public final class Sidebar extends VBox {
 
-    /** One line of the navigation map; a {@code null} route means "screen not built yet". */
     public static final class Item {
 
         private final String label;
@@ -73,7 +61,7 @@ public final class Sidebar extends VBox {
     }
 
     private final VBox itemBox = new VBox(4);
-    private final Button logoutButton = new Button("Log out");
+    private final Button logoutButton = new Button("Switch account");
 
     public Sidebar() {
         getStyleClass().add("sidebar");
@@ -82,51 +70,40 @@ public final class Sidebar extends VBox {
         wordmark.getStyleClass().add("sidebar-wordmark");
         wordmark.setWrapText(true);
 
-        // Pushes the logout button to the bottom of the column whatever the role's list size.
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
 
         logoutButton.getStyleClass().add("sidebar-button");
         logoutButton.setMaxWidth(Double.MAX_VALUE);
         logoutButton.setAlignment(Pos.CENTER_LEFT);
+        logoutButton.setTooltip(new Tooltip("Sign out and return to the login screen"));
 
         itemBox.getStyleClass().add("sidebar-items");
 
         getChildren().addAll(wordmark, itemBox, spacer, logoutButton);
     }
 
-    /**
-     * Fills the column for a role and wires every click. Logging out goes through the
-     * navigator because the session has to end before the login screen appears; a component
-     * that only cleared its own labels would leave the guard satisfied.
-     *
-     * @param activeRoute the route of the screen being shown, marked with the orange bar
-     */
     public void bind(SceneNavigator navigator, UserRole role, String activeRoute) {
         Objects.requireNonNull(navigator, "navigator");
         Objects.requireNonNull(role, "role");
 
         itemBox.getChildren().clear();
         for (Item item : itemsFor(role)) {
-            itemBox.getChildren().add(buttonFor(navigator, item, activeRoute));
+            itemBox.getChildren().add(buttonFor(navigator, role, item, activeRoute));
         }
         logoutButton.setOnAction(event -> navigator.logout());
     }
 
-    /**
-     * The navigation map, per role (blueprint 5). The administrator column swaps Tutoring and
-     * Reservations for the four management screens; every role keeps Dashboard and Profile.
-     */
     public static List<Item> itemsFor(UserRole role) {
         Objects.requireNonNull(role, "role");
         List<Item> items = new ArrayList<>();
         items.add(new Item("Dashboard", SceneNavigator.dashboardRoute(role)));
         items.add(new Item("Profile", SceneNavigator.PROFILE));
         if (role == UserRole.ADMINISTRATOR) {
-            items.add(new Item("Spaces", null));
-            items.add(new Item("Users", null));
-            items.add(new Item("Subjects", null));
-            items.add(new Item("All reservations", null));
+            items.add(new Item("Spaces", SceneNavigator.ADMIN_DASHBOARD));
+            items.add(new Item("Users", SceneNavigator.ADMIN_DASHBOARD));
+            items.add(new Item("Subjects", SceneNavigator.ADMIN_DASHBOARD));
+            items.add(new Item("All reservations", SceneNavigator.ADMIN_DASHBOARD));
         } else {
             items.add(new Item("Tutoring", SceneNavigator.TUTORING));
             items.add(new Item("Reservations", SceneNavigator.RESERVATIONS));
@@ -134,28 +111,48 @@ public final class Sidebar extends VBox {
         return items;
     }
 
-    private Button buttonFor(SceneNavigator navigator, Item item, String activeRoute) {
+    private Button buttonFor(SceneNavigator navigator, UserRole role, Item item, String activeRoute) {
         Button button = new Button(item.label());
         button.getStyleClass().add("sidebar-button");
         button.setMaxWidth(Double.MAX_VALUE);
         button.setAlignment(Pos.CENTER_LEFT);
 
         if (!item.isAvailable() || !navigator.canNavigate(item.route())) {
-            // Disabled rather than hidden: the person can see what the role will offer, and
-            // nothing pretends to work.
             button.setDisable(true);
-            button.setTooltip(new Tooltip("Not built yet"));
+            button.setTooltip(new Tooltip("Not ready"));
             return button;
         }
 
-        // A screen reached from more than one role carries its own title; the rest use the
-        // sidebar label, which is already the name a person would expect.
-        String title = SceneNavigator.titleForRoute(item.route());
-        button.setOnAction(event -> navigator.goTo(item.route(),
-                title == null ? item.label() : title));
-        if (item.route().equals(activeRoute)) {
+        boolean adminTab = role == UserRole.ADMINISTRATOR
+                && SceneNavigator.ADMIN_DASHBOARD.equals(item.route());
+
+        if (adminTab) {
+            button.setOnAction(event -> navigator.openAdminTab(item.label()));
+        } else {
+            String title = SceneNavigator.titleForRoute(item.route());
+            button.setOnAction(event -> navigator.goTo(item.route(),
+                    title == null ? item.label() : title));
+        }
+
+        boolean active = adminTab
+                ? SceneNavigator.ADMIN_DASHBOARD.equals(activeRoute) && "Dashboard".equals(item.label())
+                : item.route().equals(activeRoute);
+        if (active) {
             button.getStyleClass().add("sidebar-button-active");
         }
         return button;
+    }
+
+    /** Highlights one sidebar button, for example the admin dashboard tab that is open. */
+    public void setActiveItem(String label) {
+        for (Node node : itemBox.getChildren()) {
+            if (node instanceof Button) {
+                Button button = (Button) node;
+                button.getStyleClass().remove("sidebar-button-active");
+                if (button.getText().equals(label)) {
+                    button.getStyleClass().add("sidebar-button-active");
+                }
+            }
+        }
     }
 }

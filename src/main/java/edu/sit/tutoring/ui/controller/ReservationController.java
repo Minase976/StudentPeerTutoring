@@ -28,18 +28,10 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 
 /**
- * Booking a space (FR-23–FR-25).
- *
- * <p>The search and the booking ask the same question, one level apart:
- * {@link StudySpaceService#findAvailable} lists what could be booked, and
- * {@link ReservationService#createReservation} refuses anything that could not. A space that
- * has just been booked therefore disappears from the list on the next search without a
- * special case in this controller.
- *
- * <p>Booking is tied to a request because a reservation exists to give an accepted
- * partnership a room; a booking with no partnership would have nobody to justify it.
+ * Reservation screen: find a free space and book it.
  */
 public final class ReservationController {
 
@@ -70,7 +62,6 @@ public final class ReservationController {
     @FXML private TableColumn<BookingRow, String> bookingStatusColumn;
     @FXML private Button cancelButton;
 
-    /** An accepted request as the combo box shows it. */
     public static final class RequestOption {
 
         private final TutoringRequest request;
@@ -95,7 +86,6 @@ public final class ReservationController {
         }
     }
 
-    /** One booking as the table shows it. */
     private static final class BookingRow {
 
         private final Reservation reservation;
@@ -149,8 +139,6 @@ public final class ReservationController {
         refreshBookings(me);
     }
 
-    // ------------------------------------------------------------------ search
-
     @FXML
     private void onSearch() {
         try {
@@ -173,8 +161,6 @@ public final class ReservationController {
         }
     }
 
-    // ------------------------------------------------------------------ book
-
     @FXML
     private void onBook() {
         User me = navigator.getSession().requireUser();
@@ -195,8 +181,6 @@ public final class ReservationController {
                         InputValidator.requireTime(endField.getText())),
                 () -> {
                     refreshBookings(me);
-                    // Re-run the search so the space just booked leaves the list in the same
-                    // session, which is the D15 done-criterion.
                     onSearch();
                 },
                 "Booked " + space.getName() + ".");
@@ -213,8 +197,6 @@ public final class ReservationController {
         run(() -> reservations.cancel(row.reservation().getId(), me),
                 () -> refreshBookings(me), "Booking cancelled.");
     }
-
-    // ------------------------------------------------------------------ wiring
 
     private void bindSpaceColumns() {
         spaceNameColumn.setCellValueFactory(cell -> text(cell.getValue().getName()));
@@ -244,7 +226,7 @@ public final class ReservationController {
         requestBox.getItems().setAll(options);
         bookButton.setDisable(options.isEmpty());
         if (options.isEmpty()) {
-            bookButton.setTooltip(new javafx.scene.control.Tooltip(
+            bookButton.setTooltip(new Tooltip(
                     "Accept a request first — a space is booked for a partnership."));
         }
     }
@@ -296,11 +278,8 @@ public final class ReservationController {
             change.run();
             refresh.run();
             notification.showSuccess(successMessage);
-        } catch (IllegalArgumentException | IllegalStateException refused) {
-            notification.showError(refused.getMessage());
-        } catch (RuntimeException failure) {
-            // Covers the typed booking exceptions: their messages are written for a person.
-            notification.showError(failure.getMessage());
+        } catch (RuntimeException refusal) {
+            notification.showError(refusal.getMessage());
         }
     }
 

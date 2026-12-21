@@ -38,7 +38,7 @@
 
         <FlowPane fx:id="cardsBox" hgap="12.0" vgap="12.0"/>
 
-        <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <TabPane fx:id="tabPane" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
 
             <!-- Spaces tab -->
             <Tab text="Spaces">
@@ -86,8 +86,6 @@
                         </Button>
                         <Button styleClass="button-secondary" text="Save changes" maxWidth="Infinity"
                                 onAction="#onSaveSpace"/>
-                        <Label styleClass="hint-label" wrapText="true"
-                               text="Selecting a row fills this form; Save changes updates that space."/>
                     </VBox>
                 </HBox>
             </Tab>
@@ -99,8 +97,6 @@
                         <Insets top="12.0"/>
                     </padding>
                     <Label styleClass="section-title" text="Accounts"/>
-                    <Label styleClass="hint-label" wrapText="true"
-                           text="Deactivating keeps the account and its history; the person simply cannot sign in until it is reactivated."/>
                     <TableView fx:id="usersTable" VBox.vgrow="ALWAYS">
                         <columns>
                             <TableColumn fx:id="userUsernameColumn" text="Username" prefWidth="130.0"/>
@@ -157,8 +153,6 @@
                         <TextField fx:id="subjectRenameField" promptText="New name"/>
                         <Button styleClass="button-secondary" text="Rename" maxWidth="Infinity"
                                 onAction="#onRenameSubject"/>
-                        <Label styleClass="hint-label" wrapText="true"
-                               text="A rename changes the label only. The code is what profiles and requests store, so it stays."/>
                     </VBox>
                 </HBox>
             </Tab>
@@ -169,8 +163,6 @@
                         <Insets top="12.0"/>
                     </padding>
                     <Label styleClass="section-title" text="Every booking"/>
-                    <Label styleClass="hint-label" wrapText="true"
-                           text="Read-only. Cancelling a booking is the booker's decision, not an administrator's."/>
                     <TableView fx:id="reservationsTable" VBox.vgrow="ALWAYS">
                         <columns>
                             <TableColumn fx:id="reservationSpaceColumn" text="Space" prefWidth="150.0"/>
@@ -235,8 +227,6 @@
                                 <Insets top="8.0"/>
                             </VBox.margin>
                         </Button>
-                        <Label styleClass="hint-label" wrapText="true"
-                               text="One window per weekday in the range, not one per date: a Monday-to-Friday week gives five."/>
                     </VBox>
                 </HBox>
             </Tab>

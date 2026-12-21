@@ -28,6 +28,8 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -35,13 +37,7 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 
 /**
- * The administrator dashboard (FR-10–FR-13): the account list, the subject catalogue and the
- * spaces.
- *
- * <p>Every table is read-only and every change is a button, so there is one path through the
- * services. The controller itself decides nothing: it reads the form, calls
- * {@link AdminService} or {@link StudySpaceService}, and re-reads the store afterwards —
- * which is why a refused change leaves the table exactly as it was.
+ * Administrator dashboard: spaces, users, subjects and all reservations.
  */
 public final class AdminDashboardController {
 
@@ -55,6 +51,7 @@ public final class AdminDashboardController {
     @FXML private Sidebar sidebar;
     @FXML private NotificationComponent notification;
     @FXML private FlowPane cardsBox;
+    @FXML private TabPane tabPane;
 
     @FXML private TableView<StudySpace> spacesTable;
     @FXML private TableColumn<StudySpace, String> spaceNameColumn;
@@ -108,6 +105,7 @@ public final class AdminDashboardController {
     @FXML
     private void initialize() {
         User admin = navigator.getSession().requireUser();
+        String requestedTab = navigator.takeAdminTab();
         sidebar.bind(navigator, admin.getRole(), SceneNavigator.ADMIN_DASHBOARD);
 
         spaceTypeBox.getItems().setAll(SpaceType.values());
@@ -117,8 +115,6 @@ public final class AdminDashboardController {
         bindSubjectColumns();
         bindReservationColumns();
 
-        // Clicking a row is how a space is chosen for editing; an empty selection is normal
-        // at start-up, so the form simply stays blank.
         spacesTable.getSelectionModel().selectedItemProperty().addListener(
                 (observable, previous, selected) -> fillSpaceForm(selected));
 
@@ -128,8 +124,6 @@ public final class AdminDashboardController {
         refreshReservations();
         refreshCards(admin);
 
-        // Day 10: a space's weekly opening hours. The defaults are the common case, so the
-        // admin normally only has to pick the two dates.
         slotDayBox.getItems().setAll(DayOfWeek.values());
         slotStartField.setText("09:00");
         slotEndField.setText("17:00");
@@ -145,9 +139,21 @@ public final class AdminDashboardController {
             }
         });
         refreshSlots();
+        selectTab(requestedTab);
     }
 
-    // ------------------------------------------------------------------ spaces
+    private void selectTab(String requestedTab) {
+        if (requestedTab != null) {
+            for (Tab tab : tabPane.getTabs()) {
+                if (tab.getText().equals(requestedTab)) {
+                    tabPane.getSelectionModel().select(tab);
+                    sidebar.setActiveItem(requestedTab);
+                    return;
+                }
+            }
+        }
+        sidebar.setActiveItem("Dashboard");
+    }
 
     @FXML
     private void onRegisterSpace() {
@@ -195,8 +201,6 @@ public final class AdminDashboardController {
         }
         run(() -> spaceService.removeSpace(selected), this::refreshSpaces, "Space removed.");
     }
-
-    // ------------------------------------------------------------------ space windows (D10)
 
     @FXML
     private void onSlotSpaceChanged() {
@@ -254,8 +258,6 @@ public final class AdminDashboardController {
                     InputValidator.requireTime(bulkStartField.getText()),
                     InputValidator.requireTime(bulkEndField.getText()));
             refreshSlots();
-            // "Nothing new" is an answer, not a failure: asking twice for the same week is a
-            // reasonable thing to do, and an error banner would call it a mistake.
             notification.showSuccess(added == 0
                     ? "Those windows were already open — nothing new to add."
                     : added + (added == 1 ? " window added." : " windows added."));
@@ -263,8 +265,6 @@ public final class AdminDashboardController {
             notification.showError(refusal.getMessage());
         }
     }
-
-    // ------------------------------------------------------------------ users
 
     @FXML
     private void onDeactivateUser() {
@@ -275,8 +275,6 @@ public final class AdminDashboardController {
     private void onReactivateUser() {
         changeUserActive(true, "Account reactivated.");
     }
-
-    // ------------------------------------------------------------------ subjects
 
     @FXML
     private void onAddSubject() {
@@ -300,8 +298,6 @@ public final class AdminDashboardController {
                 this::refreshSubjects,
                 "Subject renamed.");
     }
-
-    // ------------------------------------------------------------------ wiring
 
     private void bindSpaceColumns() {
         spaceNameColumn.setCellValueFactory(cell -> text(cell.getValue().getName()));
@@ -354,7 +350,6 @@ public final class AdminDashboardController {
         reservationsTable.getItems().setAll(reservationService.listAll());
     }
 
-    /** The admin's four counts (D17); the same card layout as the other two dashboards. */
     private void refreshCards(User admin) {
         cardsBox.getChildren().clear();
         for (DashboardService.Card card : dashboardService.cardsFor(admin)) {
@@ -367,11 +362,8 @@ public final class AdminDashboardController {
             Label label = new Label(card.label());
             label.getStyleClass().add("stat-label");
             label.setWrapText(true);
-            Label hint = new Label(card.hint());
-            hint.getStyleClass().add("hint-label");
-            hint.setWrapText(true);
 
-            box.getChildren().addAll(value, label, hint);
+            box.getChildren().addAll(value, label);
             cardsBox.getChildren().add(box);
         }
     }
@@ -381,7 +373,6 @@ public final class AdminDashboardController {
         refreshSpaceChoices();
     }
 
-    /** Keeps the window editor's space list in step, and its selection on the same space. */
     private void refreshSpaceChoices() {
         StudySpace selected = slotSpaceBox.getValue();
         slotSpaceBox.getItems().setAll(spaceService.listSpaces());
@@ -452,26 +443,19 @@ public final class AdminDashboardController {
     private SpaceType requireSpaceType() {
         SpaceType type = spaceTypeBox.getValue();
         if (type == null) {
-            throw new IllegalArgumentException("Choose whether the space is a classroom or a huddle space.");
+            throw new IllegalArgumentException(
+                    "Choose whether the space is a classroom or a huddle space.");
         }
         return type;
     }
 
-    /**
-     * One place for "make the change, re-read what was stored, say what happened".
-     *
-     * <p>A refusal is shown in the banner and nothing is refreshed, so the table keeps
-     * showing the store rather than the text that was typed.
-     */
     private void run(Runnable change, Runnable refresh, String successMessage) {
         try {
             change.run();
             refresh.run();
             notification.showSuccess(successMessage);
-        } catch (IllegalArgumentException | IllegalStateException refused) {
-            notification.showError(refused.getMessage());
-        } catch (RuntimeException failure) {
-            notification.showError(failure.getMessage());
+        } catch (RuntimeException refusal) {
+            notification.showError(refusal.getMessage());
         }
     }
 

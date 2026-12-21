@@ -15,20 +15,10 @@ import edu.sit.tutoring.model.TutoringRequest;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.RequestStatus;
 
-/**
- * The numbers on each dashboard (D17).
- *
- * <p>Every figure is computed from the lists the services already hold; there is no second
- * store and no cached counter, because a counter is one more thing that can disagree with
- * the data. The lists are small — a coursework store, not a warehouse — so counting on every
- * screen entry costs nothing measurable.
- *
- * <p>A count of zero is shown as "None yet" rather than "0". A dashboard with four zeroes
- * reads like a broken screen; "None yet" reads like a new account, which is what it is.
- */
+/** Builds the number cards shown on each dashboard. */
 public final class DashboardService {
 
-    /** One card: a number, what it counts, and a line of context. */
+    /** One card: a value, a label and a short hint. */
     public static final class Card {
 
         private final String value;
@@ -84,8 +74,6 @@ public final class DashboardService {
         }
     }
 
-    // ------------------------------------------------------------------ student
-
     private List<Card> studentCards(User user) {
         int openSent = 0;
         int partnerships = 0;
@@ -114,8 +102,7 @@ public final class DashboardService {
 
         int learning = 0;
         if (user instanceof Student) {
-            Student student = (Student) user;
-            learning = student.getLearnSubjects().size();
+            learning = ((Student) user).getLearnSubjects().size();
         }
 
         List<Card> cards = new ArrayList<>();
@@ -125,8 +112,6 @@ public final class DashboardService {
         cards.add(card(learning, "Subjects I need help with", "Chosen on your profile"));
         return List.copyOf(cards);
     }
-
-    // ------------------------------------------------------------------ mentor
 
     private List<Card> mentorCards(User user) {
         int waiting = 0;
@@ -158,10 +143,7 @@ public final class DashboardService {
             }
         }
 
-        PeerMentor mentor = null;
-        if (user instanceof PeerMentor) {
-            mentor = (PeerMentor) user;
-        }
+        PeerMentor mentor = user instanceof PeerMentor ? (PeerMentor) user : null;
         int subjects = mentor == null ? 0 : mentor.getMentorSubjects().size();
         int windows = mentor == null ? 0 : mentor.getAvailability().size();
 
@@ -173,8 +155,6 @@ public final class DashboardService {
         cards.add(card(windows, "Availability windows", "When students can book you"));
         return List.copyOf(cards);
     }
-
-    // ------------------------------------------------------------------ admin
 
     private List<Card> adminCards() {
         int activeUsers = 0;
@@ -202,13 +182,12 @@ public final class DashboardService {
 
         List<Card> cards = new ArrayList<>();
         cards.add(card(manager.getData().getUsers().size(), "Accounts", activeUsers + " active"));
-        cards.add(card(manager.getData().getSubjects().size(), "Subjects", "The catalogue every picker reads"));
+        cards.add(card(manager.getData().getSubjects().size(), "Subjects",
+                "The catalogue every picker reads"));
         cards.add(card(activeSpaces, "Spaces open", windows + " bookable windows"));
         cards.add(card(activeBookings, "Active bookings", "Across every space"));
         return List.copyOf(cards);
     }
-
-    // ------------------------------------------------------------------ helpers
 
     private static Card card(int count, String label, String hint) {
         return new Card(count == 0 ? "None yet" : Integer.toString(count), label, hint);

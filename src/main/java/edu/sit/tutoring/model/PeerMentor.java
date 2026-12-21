@@ -11,29 +11,15 @@ import java.util.Set;
 
 import edu.sit.tutoring.model.enums.UserRole;
 
-/**
- * A peer mentor account: the subjects they can mentor (FR-08) and the weekly windows in
- * which they are available (FR-09).
- *
- * <p>Availability belongs to the mentor, so it is a {@code List<AvailabilitySlot>} field
- * here rather than something the matching service invents on the fly. Each slot's
- * {@code ownerType} is {@code USER} and {@code ownerId} is this mentor's id; the service
- * enforces that, not this class.
- */
+/** Peer mentor account with mentor subjects and weekly availability windows. */
 public final class PeerMentor extends User {
 
     private final Set<String> mentorSubjects = new LinkedHashSet<>();
     private final List<AvailabilitySlot> availability = new ArrayList<>();
 
-    public PeerMentor(String id,
-                      String fullName,
-                      String username,
-                      String email,
-                      String passwordSalt,
-                      String passwordHash,
-                      boolean active,
-                      LocalDate createdAt,
-                      Collection<String> mentorSubjects,
+    public PeerMentor(String id, String fullName, String username, String email,
+                      String passwordSalt, String passwordHash, boolean active,
+                      LocalDate createdAt, Collection<String> mentorSubjects,
                       Collection<AvailabilitySlot> availability) {
         super(id, fullName, username, email, passwordSalt, passwordHash,
                 UserRole.PEER_MENTOR, active, createdAt);
@@ -58,7 +44,6 @@ public final class PeerMentor extends User {
         return Collections.unmodifiableSet(mentorSubjects);
     }
 
-    /** A read-only view keeps callers from adding a slot the service never validated. */
     public List<AvailabilitySlot> getAvailability() {
         return Collections.unmodifiableList(availability);
     }

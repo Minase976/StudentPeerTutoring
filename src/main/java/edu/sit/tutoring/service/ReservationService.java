@@ -18,25 +18,7 @@ import edu.sit.tutoring.util.DoubleBookingException;
 import edu.sit.tutoring.util.InputValidator;
 import edu.sit.tutoring.util.SpaceFullException;
 
-/**
- * Booking a space for an accepted partnership (FR-24, FR-25).
- *
- * <p>Four preconditions, all checked here and nowhere else:
- * <ol>
- *   <li>the request exists, is {@code ACCEPTED}, and the caller is one of its two people;</li>
- *   <li>the space exists, is active and seats at least two;</li>
- *   <li>one of the space's weekly windows covers the whole window (D10 is the only source
- *       of "when is this room open?");</li>
- *   <li>no {@code ACTIVE} reservation of that space overlaps the window.</li>
- * </ol>
- *
- * <p>The overlap test is half-open — 09:00–10:00 followed by 10:00–11:00 is fine — because
- * back-to-back sittings are the normal case, not a clash. The comparison itself is
- * {@link Reservation#clashesWith}, so the boundary behaviour is unit-tested on the model.
- *
- * <p>Cancelling keeps the row and only flips the status, which is what makes the booking
- * window free again: {@link #isAvailable} looks at {@code ACTIVE} rows only.
- */
+/** Booking rules for study spaces. */
 public final class ReservationService {
 
     private final DataManager manager;
@@ -55,8 +37,7 @@ public final class ReservationService {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    // ------------------------------------------------------------------ book (FR-24)
-
+    /** Books a space for an accepted request. */
     public Reservation createReservation(User caller, String requestId, String spaceId,
                                          LocalDate date, LocalTime start, LocalTime end) {
         Objects.requireNonNull(caller, "caller");
@@ -72,7 +53,8 @@ public final class ReservationService {
 
         if (!space.hasSlotCovering(date, start, end)) {
             throw new IllegalArgumentException("That space is not open for the whole of "
-                    + date.getDayOfWeek().toString().toLowerCase() + " " + hhmm(start) + "–" + hhmm(end) + ".");
+                    + date.getDayOfWeek().toString().toLowerCase() + " "
+                    + hhmm(start) + "–" + hhmm(end) + ".");
         }
 
         requireFree(space, date, start, end);
@@ -85,12 +67,6 @@ public final class ReservationService {
         return reservation;
     }
 
-    /**
-     * Cancels one of the caller's own bookings (FR-25).
-     *
-     * @throws IllegalArgumentException if the row is not there, is already cancelled, or
-     *                                  belongs to somebody else
-     */
     public Reservation cancel(String reservationId, User caller) {
         Objects.requireNonNull(caller, "caller");
         Reservation reservation = requireReservation(reservationId);
@@ -107,18 +83,11 @@ public final class ReservationService {
         return reservation;
     }
 
-    // ------------------------------------------------------------------ reads
-
-    /**
-     * True when the space could be booked for this window: open, big enough, and not taken.
-     *
-     * <p>A candidate row in the search result must agree with this method for every row —
-     * that is the D15 done-criterion, and keeping the predicate in one place is how it stays
-     * true.
-     */
+    /** True when the space is open, big enough and not already booked. */
     public boolean isAvailable(String spaceId, LocalDate date, LocalTime start, LocalTime end) {
         StudySpace space = findSpace(spaceId);
-        if (space == null || !space.isActive() || space.getCapacity() < StudySpaceService.MIN_CAPACITY) {
+        if (space == null || !space.isActive()
+                || space.getCapacity() < StudySpaceService.MIN_CAPACITY) {
             return false;
         }
         if (!space.hasSlotCovering(date, start, end)) {
@@ -134,7 +103,7 @@ public final class ReservationService {
         return true;
     }
 
-    /** This user's bookings, newest date first; cancelled ones stay so history reads. */
+    /** This user's bookings, newest date first. */
     public List<Reservation> listForUser(String userId) {
         List<Reservation> mine = new ArrayList<>();
         for (Reservation reservation : manager.getData().getReservations()) {
@@ -146,7 +115,6 @@ public final class ReservationService {
         return List.copyOf(mine);
     }
 
-    /** Every booking, for the administrator's oversight table (FR-27). */
     public List<Reservation> listAll() {
         List<Reservation> all = new ArrayList<>(manager.getData().getReservations());
         sortNewestFirst(all);
@@ -165,30 +133,13 @@ public final class ReservationService {
         return null;
     }
 
-    // ------------------------------------------------------------------ helpers
-
-    /** Later date first; two bookings on one day put the later start first. */
     private static void sortNewestFirst(List<Reservation> bookings) {
-        for (int i = 0; i < bookings.size() - 1; i++) {
-            int first = i;
-            for (int j = i + 1; j < bookings.size(); j++) {
-                if (comesFirst(bookings.get(j), bookings.get(first))) {
-                    first = j;
-                }
+        bookings.sort((left, right) -> {
+            if (!left.getDate().equals(right.getDate())) {
+                return right.getDate().compareTo(left.getDate());
             }
-            if (first != i) {
-                Reservation held = bookings.get(i);
-                bookings.set(i, bookings.get(first));
-                bookings.set(first, held);
-            }
-        }
-    }
-
-    private static boolean comesFirst(Reservation left, Reservation right) {
-        if (!left.getDate().equals(right.getDate())) {
-            return left.getDate().isAfter(right.getDate());
-        }
-        return left.getStart().isAfter(right.getStart());
+            return right.getStart().compareTo(left.getStart());
+        });
     }
 
     private TutoringRequest requireAcceptedRequest(String requestId, User caller) {

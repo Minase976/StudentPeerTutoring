@@ -4,16 +4,7 @@ import java.util.Objects;
 
 import edu.sit.tutoring.model.enums.UserRole;
 
-/**
- * One row of a match search: who matched, how strongly, and why.
- *
- * <p>The reason is part of the result, not something the screen invents. A student who is
- * shown "Teaches CS102 · Monday 09:00–17:00 covers 10:00–11:00" can judge the suggestion;
- * a bare score cannot be judged by anyone, which makes it impossible to defend in a viva.
- *
- * <p>It is an ordinary immutable class: every field is set in the constructor and has no
- * setter.
- */
+/** One result of a mentor or study partner search. */
 public final class MatchResult {
 
     private final String userId;

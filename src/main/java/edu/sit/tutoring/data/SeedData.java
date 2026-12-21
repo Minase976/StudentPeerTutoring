@@ -13,23 +13,14 @@ import edu.sit.tutoring.model.PeerMentor;
 import edu.sit.tutoring.model.Student;
 import edu.sit.tutoring.model.StudySpace;
 import edu.sit.tutoring.model.Subject;
+import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.SpaceType;
+import edu.sit.tutoring.model.enums.UserRole;
 import edu.sit.tutoring.util.PasswordUtil;
 
-/**
- * The dataset a first run starts with (FR-30).
- *
- * <p>Only used when every list is empty. A store with even one row in it belongs to the
- * person using the application, and seeding over it would replace their work with our
- * example — the worst possible bug in a system whose whole point is persistence.
- *
- * <p>The four accounts share one demo password, written in the user manual and in the login
- * hint. Each still gets its own salt: reusing a salt across accounts would undo the reason
- * for salting them at all.
- */
+/** Demo data used when the data folder is empty. */
 public final class SeedData {
 
-    /** Published in the user manual; never used for a real account. */
     public static final String DEMO_PASSWORD = "Password123!";
 
     private static final LocalDate JOINED = LocalDate.of(2026, 12, 1);
@@ -64,7 +55,22 @@ public final class SeedData {
                 spaceSlots("SP-002", 16, DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY)));
     }
 
-    // ------------------------------------------------------------------ helpers
+    /** Adds the demo administrator when the data has no administrator. */
+    public static boolean ensureAdministrator(AppData data) {
+        for (User user : data.getUsers()) {
+            if (user.getRole() == UserRole.ADMINISTRATOR) {
+                return false;
+            }
+        }
+        String username = "chen";
+        int number = 1;
+        while (data.findByUsername(username) != null) {
+            username = "admin" + number++;
+        }
+        data.addUser(administrator(data.nextId(DataManager.ID_USER), "Chen Wei",
+                username, "Registrar"));
+        return true;
+    }
 
     private static Administrator administrator(String id, String name, String username,
                                                 String title) {
@@ -87,7 +93,6 @@ public final class SeedData {
                 LocalTime.parse(start), LocalTime.parse(end));
     }
 
-    /** One 09:00–17:00 window per given day, numbered from {@code firstNumber}. */
     private static List<AvailabilitySlot> spaceSlots(String spaceId, int firstNumber,
                                                      DayOfWeek... days) {
         List<AvailabilitySlot> slots = new ArrayList<>();

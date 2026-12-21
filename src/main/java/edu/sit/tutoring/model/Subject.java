@@ -1,11 +1,6 @@
 package edu.sit.tutoring.model;
 
-/**
- * One entry in the subject catalogue, e.g. {@code CS102 — Databases}.
- *
- * <p>The code is the identity: users, requests and spaces all refer to a subject by its
- * code, so sessions can be filtered by subject without loading the whole catalogue again.
- */
+/** One subject in the catalogue, for example CS102 Databases. */
 public final class Subject {
 
     private final String code;

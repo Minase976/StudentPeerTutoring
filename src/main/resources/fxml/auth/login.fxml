@@ -17,8 +17,6 @@
 
     <VBox styleClass="auth-card" spacing="8.0" maxWidth="380.0">
         <Label styleClass="wordmark" text="SIT · Peer Tutoring"/>
-        <Label styleClass="auth-subtitle" wrapText="true"
-               text="Student Peer Tutoring and Study Collaboration System"/>
 
         <Label styleClass="field-label" text="Username">
             <VBox.margin>
@@ -40,5 +38,8 @@
                 <Insets top="8.0"/>
             </VBox.margin>
         </Button>
+
+        <Label styleClass="hint-label" wrapText="true"
+               text="Demo administrator login: chen / Password123!"/>
     </VBox>
 </StackPane>

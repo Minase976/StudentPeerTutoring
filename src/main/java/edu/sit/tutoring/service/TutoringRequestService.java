@@ -13,29 +13,9 @@ import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.RequestStatus;
 import edu.sit.tutoring.util.InputValidator;
 
-/**
- * The request lifecycle (FR-17–FR-21): a student asks, the recipient answers, the sender may
- * withdraw, and nothing else is possible.
- *
- * <p>This is a one-way state machine — {@code PENDING → ACCEPTED | REJECTED | CANCELLED} —
- * and the whole point of the class is that the illegal moves are refused with a sentence a
- * person can read, not that the legal ones work. A status that can go backwards makes the
- * pairing rules on Day 16 impossible to reason about.
- *
- * <p>Who may do what is decided here, not in the screen:
- * <ul>
- *   <li>only the recipient accepts or rejects (FR-18);</li>
- *   <li>only the sender cancels (FR-20);</li>
- *   <li>only a {@code PENDING} request can move at all.</li>
- * </ul>
- *
- * <p>The clock is injectable so a test can assert the answer date without waiting for
- * tomorrow, and so "responded today" is one definition rather than {@code LocalDate.now()}
- * scattered through the code.
- */
+/** Request rules: create, accept, reject, cancel and list requests. */
 public final class TutoringRequestService {
 
-    /** Long enough for a real message, short enough to stay one CSV cell. */
     private static final int MAX_MESSAGE_LENGTH = 300;
 
     private final DataManager manager;
@@ -54,17 +34,6 @@ public final class TutoringRequestService {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    // ------------------------------------------------------------------ create (FR-17)
-
-    /**
-     * Sends a request.
-     *
-     * @param sender  the account asking for help
-     * @param target  the person being asked; must be active and must not be the sender
-     * @param message what the sender wants help with; may be blank, up to 300 characters
-     * @throws IllegalArgumentException if the pair, subject or message is not usable, or the
-     *                                  same request is already pending
-     */
     public TutoringRequest createRequest(User sender, User target, String subjectCode, String message) {
         Objects.requireNonNull(sender, "sender");
         Objects.requireNonNull(target, "target");
@@ -81,8 +50,6 @@ public final class TutoringRequestService {
         String text = requireMessage(message);
 
         for (TutoringRequest existing : manager.getData().getRequests()) {
-            // One open question at a time per pair and subject; sending three copies of the
-            // same request is a way to nag, not a feature.
             if (existing.isPending()
                     && existing.getStudentId().equals(sender.getId())
                     && existing.getTargetId().equals(target.getId())
@@ -102,23 +69,14 @@ public final class TutoringRequestService {
         return request;
     }
 
-    // ------------------------------------------------------------------ transitions
-
-    /** @throws IllegalArgumentException if the caller is not the recipient or it is not pending */
     public TutoringRequest accept(String requestId, User recipient) {
         return respond(requestId, recipient, RequestStatus.ACCEPTED);
     }
 
-    /** @throws IllegalArgumentException if the caller is not the recipient or it is not pending */
     public TutoringRequest reject(String requestId, User recipient) {
         return respond(requestId, recipient, RequestStatus.REJECTED);
     }
 
-    /**
-     * The sender withdraws their own request.
-     *
-     * @throws IllegalArgumentException if the caller is not the sender or it is not pending
-     */
     public TutoringRequest cancel(String requestId, User sender) {
         TutoringRequest request = require(requestId);
         Objects.requireNonNull(sender, "sender");
@@ -148,9 +106,6 @@ public final class TutoringRequestService {
         return request;
     }
 
-    // ------------------------------------------------------------------ reads
-
-    /** Requests this user sent, newest first. */
     public List<TutoringRequest> listSent(String userId) {
         List<TutoringRequest> mine = new ArrayList<>();
         for (TutoringRequest request : manager.getData().getRequests()) {
@@ -161,7 +116,6 @@ public final class TutoringRequestService {
         return sorted(mine);
     }
 
-    /** Requests this user received, newest first; the answerable ones are the pending ones. */
     public List<TutoringRequest> listReceived(String userId) {
         List<TutoringRequest> mine = new ArrayList<>();
         for (TutoringRequest request : manager.getData().getRequests()) {
@@ -172,10 +126,6 @@ public final class TutoringRequestService {
         return sorted(mine);
     }
 
-    /**
-     * Every request this user is part of, in either direction (FR-21 history): the accepted
-     * and rejected ones are the study-partnership history the report asks about.
-     */
     public List<TutoringRequest> requestsFor(String userId) {
         List<TutoringRequest> mine = new ArrayList<>();
         for (TutoringRequest request : manager.getData().getRequests()) {
@@ -186,13 +136,6 @@ public final class TutoringRequestService {
         return sorted(mine);
     }
 
-    /**
-     * The account behind an id, for a screen that holds rows rather than objects.
-     *
-     * <p>It is a read, not a rule: nothing here changes state, and the controller still gets
-     * a {@link User} it can hand back to a service.
-     */
-    /** @return the account with this id, or {@code null} when there is none */
     public User findUser(String userId) {
         if (userId == null) {
             return null;
@@ -205,7 +148,6 @@ public final class TutoringRequestService {
         return null;
     }
 
-    /** Display name for an id, falling back to the id so a deleted account still reads. */
     public String nameOf(String userId) {
         User user = findUser(userId);
         if (user == null) {
@@ -214,7 +156,6 @@ public final class TutoringRequestService {
         return user.getFullName();
     }
 
-    /** @return the request with this id, or {@code null} when there is none */
     public TutoringRequest findById(String requestId) {
         if (requestId == null) {
             return null;
@@ -226,8 +167,6 @@ public final class TutoringRequestService {
         }
         return null;
     }
-
-    // ------------------------------------------------------------------ helpers
 
     private TutoringRequest require(String requestId) {
         TutoringRequest request = findById(requestId);
@@ -245,29 +184,15 @@ public final class TutoringRequestService {
         }
     }
 
-    /** Newest first, and by id for two requests made on the same day, so order is stable. */
+    /** Newest first; same-day requests are ordered by id. */
     private static List<TutoringRequest> sorted(List<TutoringRequest> requests) {
-        for (int i = 0; i < requests.size() - 1; i++) {
-            int first = i;
-            for (int j = i + 1; j < requests.size(); j++) {
-                if (comesFirst(requests.get(j), requests.get(first))) {
-                    first = j;
-                }
+        requests.sort((left, right) -> {
+            if (!left.getCreatedAt().equals(right.getCreatedAt())) {
+                return right.getCreatedAt().compareTo(left.getCreatedAt());
             }
-            if (first != i) {
-                TutoringRequest held = requests.get(i);
-                requests.set(i, requests.get(first));
-                requests.set(first, held);
-            }
-        }
+            return right.getId().compareTo(left.getId());
+        });
         return List.copyOf(requests);
-    }
-
-    private static boolean comesFirst(TutoringRequest left, TutoringRequest right) {
-        if (!left.getCreatedAt().equals(right.getCreatedAt())) {
-            return left.getCreatedAt().isAfter(right.getCreatedAt());
-        }
-        return left.getId().compareTo(right.getId()) > 0;
     }
 
     private String requireCatalogued(String subjectCode) {

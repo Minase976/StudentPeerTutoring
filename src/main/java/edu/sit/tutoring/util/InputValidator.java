@@ -9,29 +9,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/**
- * Every rule about what a person may type, and every sentence they read when a field is
- * wrong (D7).
- *
- * <p>It exists for two reasons. First, a form has to be able to report <em>all</em> its
- * problems at once (see {@link Form}); doing that with exceptions means catching one,
- * fixing it, and being told about the next. Second, the services and the screens must use
- * the same words: "Use at least 8 characters for your password." is written once here,
- * thrown by {@code AuthService} and shown by {@code RegisterController}, so the two cannot
- * drift apart.
- *
- * <p>Nothing here touches JavaFX or the store — it is a pure function of the text, which is
- * also why it is testable without a running application.
- */
 public final class InputValidator {
 
-    /** Shown by the register form and enforced by {@code AuthService}. */
     public static final int MIN_PASSWORD_LENGTH = 8;
 
     private static final int MAX_USERNAME_LENGTH = 30;
-
-    /* An address, not a specification: one @, no spaces, and a dot in the domain. Anything
-     * stricter rejects legitimate university addresses; anything looser accepts "amina". */
     private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$");
 
     public static final String CREDENTIALS_REQUIRED = "Enter your username and password.";
@@ -57,26 +39,27 @@ public final class InputValidator {
     private InputValidator() {
     }
 
-    // ------------------------------------------------------------------ checks (null = fine)
-
-    /** @return the sentence to show, or {@code null} when the value is acceptable */
+    /** Returns an error message, or null when the value is fine. */
     public static String textProblem(String value, String message) {
         return value == null || value.isBlank() ? message : null;
     }
 
     public static String usernameProblem(String value) {
         String missing = textProblem(value, USERNAME_REQUIRED);
+        // return the message if the input is empty
         if (missing != null) {
             return missing;
         }
+        // return the message if the username has a space inside
         String trimmed = value.trim();
         if (hasWhitespace(trimmed)) {
             return USERNAME_HAS_SPACES;
         }
+        // return the message if the length of the username is > the required
         return trimmed.length() > MAX_USERNAME_LENGTH ? USERNAME_TOO_LONG : null;
     }
 
-    /** True when the text holds a space or any other whitespace character. */
+    // check white spaces
     public static boolean hasWhitespace(String value) {
         if (value == null) {
             return false;
@@ -88,35 +71,43 @@ public final class InputValidator {
         }
         return false;
     }
-
+// EMAILS
     public static String emailProblem(String value) {
+        // check if the input is empty or not
         String missing = textProblem(value, EMAIL_REQUIRED);
         if (missing != null) {
             return missing;
         }
+        // check if the input email matches the pattern
         return EMAIL.matcher(value.trim()).matches() ? null : EMAIL_INVALID;
     }
 
+ //YEAR
+
     public static String yearProblem(String text) {
+        // check if the input is empty or not
         if (text == null || text.isBlank()) {
             return YEAR_INVALID;
         }
+        // check if the year in > 0
         try {
             return Integer.parseInt(text.trim()) > 0 ? null : YEAR_INVALID;
         } catch (NumberFormatException notANumber) {
             return YEAR_INVALID;
         }
     }
-
+//PASSWORD
     public static String passwordProblem(char[] password) {
+        //check if the input is empty and the length is equal with 0
         if (password == null || password.length == 0) {
             return PASSWORD_REQUIRED;
         }
         return password.length < MIN_PASSWORD_LENGTH ? PASSWORD_TOO_SHORT : null;
     }
 
-    /** @return the sentence to show, or {@code null} when the text is an HH:mm time */
+    // TIME
     public static String timeProblem(String text) {
+        // check if the input is empty
         if (text == null || text.isBlank()) {
             return TIME_INVALID;
         }
@@ -128,12 +119,12 @@ public final class InputValidator {
         }
     }
 
-    /** @return the sentence to show, or {@code null} when a date was chosen */
     public static String dateProblem(LocalDate date) {
         return date == null ? DATE_REQUIRED : null;
     }
 
     public static LocalTime requireTime(String text) {
+        // check the time is validated
         String problem = timeProblem(text);
         if (problem != null) {
             throw new IllegalArgumentException(problem);
@@ -149,7 +140,6 @@ public final class InputValidator {
         return date;
     }
 
-    /** For seat counts and other small numbers a form collects as text. */
     public static int requireNumber(String text) {
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException(SEATS_INVALID);
@@ -167,13 +157,7 @@ public final class InputValidator {
         return Arrays.equals(expected, given) ? null : PASSWORD_MISMATCH;
     }
 
-    // ------------------------------------------------------------------ checks (throw)
-
-    /**
-     * The service-side form of the same rule: it returns the trimmed value or throws with
-     * the sentence a form would have shown. Services are not allowed to invent their own
-     * wording, so this is how they report bad input.
-     */
+    /** Same checks as above, but throws the message instead of returning it. */
     public static String requireText(String value, String message) {
         String problem = textProblem(value, message);
         if (problem != null) {
@@ -212,12 +196,6 @@ public final class InputValidator {
         return yearOfStudy;
     }
 
-    /**
-     * Parses the year field. Safe to call once {@link #yearProblem} has accepted the text;
-     * called on unvalidated text it throws the same sentence rather than a plain
-     * {@link NumberFormatException}, so a caller that forgot the check still says something
-     * a person can act on.
-     */
     public static int yearOfStudy(String text) {
         try {
             return requireYear(Integer.parseInt(text.trim()));
@@ -226,16 +204,11 @@ public final class InputValidator {
         }
     }
 
-    // ------------------------------------------------------------------ collecting a form
-
     public static Form form() {
         return new Form();
     }
 
-    /**
-     * Collects one sentence per problem, so an empty submit can list every missing field
-     * instead of only the first.
-     */
+    /** Collects all form problems so the user sees them at once. */
     public static final class Form {
 
         private final List<String> messages = new ArrayList<>();
@@ -266,8 +239,6 @@ public final class InputValidator {
         public Form password(char[] password, char[] confirmation) {
             String problem = passwordProblem(password);
             add(problem);
-            // Only compare when there is something to compare: "they do not match" next to
-            // "enter your password" would be a second complaint about the same empty box.
             if (problem == null) {
                 add(confirmationProblem(password, confirmation));
             }
@@ -282,7 +253,6 @@ public final class InputValidator {
             return Collections.unmodifiableList(messages);
         }
 
-        /** One sentence per line, ready for a wrapping label. */
         public String summary() {
             return String.join("\n", messages);
         }

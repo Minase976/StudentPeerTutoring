@@ -23,14 +23,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 
 /**
- * The profile screen: what the account is, and the parts of it the person may change
- * (FR-05–FR-09).
- *
- * <p>The identity block is labels only. It is not a disabled form, because a disabled form
- * still invites the question "what if I re-enable it?" — a block of text simply is not
- * something to type into. The one form on the screen edits the two fields a person owns,
- * and every subject change goes through {@link ProfileService}, which refuses anything the
- * catalogue does not contain.
+ * Profile screen.
  */
 public final class ProfileController {
 
@@ -45,7 +38,6 @@ public final class ProfileController {
     @FXML private TextField emailField;
     @FXML private VBox studentPanel;
     @FXML private VBox mentorPanel;
-    @FXML private VBox adminPanel;
     @FXML private SubjectPicker teachPicker;
     @FXML private SubjectPicker learnPicker;
     @FXML private SubjectPicker mentorSubjectPicker;
@@ -71,7 +63,6 @@ public final class ProfileController {
 
         boolean student = user instanceof Student;
         boolean mentor = user instanceof PeerMentor;
-        show(adminPanel, !student && !mentor);
         show(studentPanel, student);
         show(mentorPanel, mentor);
 
@@ -89,15 +80,10 @@ public final class ProfileController {
             profileService.updateContact(user, fullNameField.getText(), emailField.getText());
             showIdentity(user);
             notification.showSuccess("Your details are saved.");
-        } catch (IllegalArgumentException refused) {
-            notification.showError(refused.getMessage());
         } catch (RuntimeException failure) {
-            // A failed save must say so: the value on screen would otherwise look stored.
             notification.showError(failure.getMessage());
         }
     }
-
-    // ------------------------------------------------------------------ role panels
 
     private void bindStudentPickers(Student student, List<String> catalogue) {
         teachPicker.configure("Subjects I can teach", catalogue,
@@ -129,8 +115,6 @@ public final class ProfileController {
                         "Subject removed."));
         showMentorSubjects(mentor);
 
-        // The editor is dumb about ids and persistence: it hands over three values, the
-        // service issues the id and writes the file, and the list is re-read from the model.
         availabilityEditor.setOnAddRequested((DayOfWeek day, LocalTime start, LocalTime end) -> {
             mentorService.addSlot(mentor, day, start, end);
             availabilityEditor.setSlots(mentorService.listSlots(mentor));
@@ -148,18 +132,13 @@ public final class ProfileController {
         availabilityEditor.setSlots(mentorService.listSlots(mentor));
     }
 
-    // ------------------------------------------------------------------ view helpers
-
-    /** One place for "call the service, then re-show what it stored". */
     private void change(Runnable mutation, Runnable refresh, String successMessage) {
         try {
             mutation.run();
             refresh.run();
             notification.showSuccess(successMessage);
-        } catch (IllegalArgumentException | IllegalStateException refused) {
-            notification.showError(refused.getMessage());
-        } catch (RuntimeException failure) {
-            notification.showError(failure.getMessage());
+        } catch (RuntimeException refusal) {
+            notification.showError(refusal.getMessage());
         }
     }
 
@@ -175,10 +154,6 @@ public final class ProfileController {
         mentorSubjectPicker.refresh(mentor.getMentorSubjects());
     }
 
-    /**
-     * The read-only block: who the account is. Username and role appear here precisely
-     * because they cannot be edited from this screen.
-     */
     private void showIdentity(User user) {
         StringBuilder text = new StringBuilder()
                 .append(user.getFullName()).append(" · ").append(user.roleLabel()).append('\n')

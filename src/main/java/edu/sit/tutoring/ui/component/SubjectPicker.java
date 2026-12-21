@@ -15,19 +15,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 /**
- * "Add one subject from the catalogue, or remove one you already chose."
- *
- * <p>It is used three times — a student's teach list, a student's learn list and a mentor's
- * mentor list — because those are three copies of the same interaction over three different
- * sets. Keeping one component is what stops the three panels drifting apart.
- *
- * <p>Like {@link AvailabilityEditor} it is built in Java rather than with its own FXML: the
- * only loader in the application is {@link edu.sit.tutoring.ui.SceneNavigator} (rule 4), and
- * a component that loaded its own file would be a second one.
- *
- * <p>The component decides nothing. It collects a code and hands it back; the screen calls
- * the service and then {@link #refresh(Collection)} with the model's new set, so what is on
- * screen is always what the store agreed to.
+ * Lets the user add or remove a subject from a list.
  */
 public final class SubjectPicker extends VBox {
 
@@ -53,7 +41,6 @@ public final class SubjectPicker extends VBox {
         removeHandler = Objects.requireNonNull(onRemove, "onRemove");
     }
 
-    /** Shows the model's current set; call after every successful add or remove. */
     public void refresh(Collection<String> selected) {
         selectedList.getItems().setAll(selected);
     }
@@ -110,7 +97,6 @@ public final class SubjectPicker extends VBox {
             clearError();
             addHandler.accept(code);
         } catch (IllegalArgumentException | IllegalStateException refusal) {
-            // The service's sentences are written for a person, so they are shown as they are.
             showError(refusal.getMessage());
         }
     }

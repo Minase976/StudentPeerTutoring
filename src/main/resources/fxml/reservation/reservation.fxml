@@ -49,8 +49,6 @@
                         <Button styleClass="button-secondary" text="Search"
                                 onAction="#onSearch"/>
                     </HBox>
-                    <Label styleClass="hint-label" wrapText="true"
-                           text="Only spaces that are open for the whole window and not already booked appear here."/>
 
                     <TableView fx:id="spacesTable" VBox.vgrow="ALWAYS">
                         <columns>
@@ -64,11 +62,9 @@
                     <HBox spacing="8.0">
                         <Label styleClass="field-label" text="For request"/>
                         <ComboBox fx:id="requestBox" prefWidth="380.0"/>
-                        <Button styleClass="button-primary" text="Book"
+                        <Button fx:id="bookButton" styleClass="button-primary" text="Book"
                                 onAction="#onBook"/>
                     </HBox>
-                    <Label styleClass="hint-label" wrapText="true"
-                           text="Booking needs an accepted request: a space is booked for a partnership, not on its own."/>
                 </VBox>
             </Tab>
 
@@ -91,8 +87,6 @@
                         <Button fx:id="cancelButton" styleClass="button-secondary"
                                 text="Cancel selected" onAction="#onCancelBooking"/>
                     </HBox>
-                    <Label styleClass="hint-label" wrapText="true"
-                           text="Cancelling keeps the row as history and frees the window for everyone else."/>
                 </VBox>
             </Tab>
         </TabPane>

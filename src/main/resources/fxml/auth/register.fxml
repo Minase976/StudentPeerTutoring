@@ -18,8 +18,6 @@
     <VBox styleClass="auth-card" spacing="6.0" maxWidth="400.0">
         <Label styleClass="wordmark" text="SIT · Peer Tutoring"/>
         <Label styleClass="auth-title" text="Create an account"/>
-        <Label styleClass="auth-subtitle" wrapText="true"
-               text="Register a student or peer mentor account. Administrator accounts are issued by SIT."/>
 
         <Label styleClass="field-label" text="Full name"/>
         <TextField fx:id="fullNameField" promptText="As it appears on your student card"/>
@@ -50,10 +48,7 @@
 
         <!-- Mentor: subjects are chosen from the catalogue on the profile screen (Day 8),
              because they are subject codes and the catalogue is not on this form. -->
-        <VBox fx:id="mentorFields" spacing="6.0">
-            <Label styleClass="hint-label" wrapText="true"
-                   text="You can add the subjects you tutor from your profile after signing in."/>
-        </VBox>
+        <VBox fx:id="mentorFields" spacing="6.0"/>
 
         <Label fx:id="errorLabel" styleClass="error-label" wrapText="true" visible="false"/>
 

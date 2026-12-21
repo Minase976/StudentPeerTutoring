@@ -9,39 +9,22 @@ import java.util.Objects;
 
 import edu.sit.tutoring.model.enums.SpaceType;
 
-/**
- * A bookable room or huddle space (FR-12, FR-13).
- *
- * <p>{@code active} is a soft delete: an administrator retires a space that already has
- * reservations instead of deleting the row, so old bookings keep pointing at a real name.
- */
+/** A bookable study space and its weekly opening windows. */
 public final class StudySpace {
 
     private final String id;
-    /*
-     * Everything except the id may be corrected by an administrator (FR-13): a room is
-     * renamed, moved or refitted, and the reservations still point at the same id.
-     */
     private String name;
     private String location;
     private int capacity;
     private SpaceType type;
+    private boolean active;
     private final List<AvailabilitySlot> slots = new ArrayList<>();
 
-    private boolean active;
-
-    public StudySpace(String id,
-                      String name,
-                      String location,
-                      int capacity,
-                      SpaceType type,
-                      boolean active,
-                      List<AvailabilitySlot> slots) {
+    public StudySpace(String id, String name, String location, int capacity,
+                      SpaceType type, boolean active, List<AvailabilitySlot> slots) {
         this.id = ModelChecks.requireText(id, "id");
         this.name = ModelChecks.requireText(name, "name");
         this.location = ModelChecks.requireText(location, "location");
-        // A capacity of 1 cannot host a study pair, so the D9 admin rule will reject it;
-        // the model only refuses values that make no physical sense at all.
         this.capacity = ModelChecks.requirePositive(capacity, "capacity");
         this.type = Objects.requireNonNull(type, "type");
         this.active = active;
@@ -76,15 +59,6 @@ public final class StudySpace {
         return active;
     }
 
-    /**
-     * Replaces the details an administrator may change (FR-13).
-     *
-     * <p>Not individual setters: the four fields belong together, and a half-updated room
-     * (new name, old capacity) is the state a screen would show after a failed save.
-     *
-     * @throws IllegalArgumentException if a name or location is blank, or capacity is not
-     *                                  positive — the admin rule of two seats is the service's
-     */
     public void updateDetails(String newName, String newLocation, int newCapacity, SpaceType newType) {
         this.name = ModelChecks.requireText(newName, "name");
         this.location = ModelChecks.requireText(newLocation, "location");
@@ -108,16 +82,11 @@ public final class StudySpace {
         slots.remove(slot);
     }
 
-    /**
-     * True when at least one of this space's weekly windows covers the requested date and
-     * time. This answers "is the space open then?" only — it says nothing about whether
-     * somebody already booked it, which is the reservation service's job on Day 14.
-     */
+    /** True when at least one weekly window covers this date and time. */
     public boolean hasSlotCovering(LocalDate date, LocalTime start, LocalTime end) {
         Objects.requireNonNull(date, "date");
         Objects.requireNonNull(start, "start");
         Objects.requireNonNull(end, "end");
-
         for (AvailabilitySlot slot : slots) {
             if (slot.isOn(date) && slot.covers(start, end)) {
                 return true;

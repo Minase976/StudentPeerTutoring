@@ -68,13 +68,6 @@
                     <AvailabilityEditor fx:id="availabilityEditor"/>
                 </VBox>
 
-                <VBox fx:id="adminPanel" spacing="8.0">
-                    <VBox.margin>
-                        <Insets top="16.0"/>
-                    </VBox.margin>
-                    <Label styleClass="hint-label" wrapText="true"
-                           text="Spaces, user accounts and the subject catalogue are managed from the administrator dashboard."/>
-                </VBox>
             </VBox>
         </ScrollPane>
     </VBox>

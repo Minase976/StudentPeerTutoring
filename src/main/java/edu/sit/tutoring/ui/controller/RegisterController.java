@@ -16,13 +16,7 @@ import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
 /**
- * Register screen. The role choice is a {@link UserRole}, not a display string, so the value
- * handed to the service cannot drift from the enum by a typo — the wording lives in
- * {@link #label(UserRole)} alone.
- *
- * <p>Every field rule and every sentence comes from {@link InputValidator} (D7); this class
- * only decides which rules apply to the chosen role and shows what comes back. The service
- * checks the same text again, because a form is a convenience, not a boundary.
+ * Register screen.
  */
 public final class RegisterController {
 
@@ -48,8 +42,6 @@ public final class RegisterController {
 
     @FXML
     private void initialize() {
-        // Administrators are not self-service (see AuthService.register), so the list has the
-        // two roles a person may actually pick.
         roleBox.getItems().setAll(UserRole.STUDENT, UserRole.PEER_MENTOR);
         roleBox.setConverter(new StringConverter<>() {
             @Override
@@ -59,7 +51,6 @@ public final class RegisterController {
 
             @Override
             public UserRole fromString(String text) {
-                // Read-only combo: the value is always chosen from the list.
                 return null;
             }
         });
@@ -91,13 +82,10 @@ public final class RegisterController {
             }
 
             if (!form.isValid()) {
-                // Every problem at once: fixing one field only to be told about the next one is
-                // the thing people complain about on a form this size.
                 showError(form.summary());
                 return;
             }
 
-            // The form has just accepted this text, so the parse cannot fail here.
             int yearOfStudy = role == UserRole.STUDENT
                     ? InputValidator.yearOfStudy(yearField.getText())
                     : 0;
@@ -112,13 +100,9 @@ public final class RegisterController {
                     yearOfStudy);
 
             clearForm();
-            // Registering signs the person in: the account exists now, and making them type the
-            // same password again on the next screen would be busywork.
             navigator.getSession().start(user);
             navigator.goToDashboard(user.getRole());
         } catch (IllegalArgumentException rejected) {
-            // What is left here is the store's answer — a taken username — written for the
-            // banner too.
             showError(rejected.getMessage());
         } finally {
             Arrays.fill(password, '\0');
@@ -131,7 +115,6 @@ public final class RegisterController {
         navigator.goTo(SceneNavigator.LOGIN, SceneNavigator.APP_TITLE);
     }
 
-    /** Hides the unused role group outright so it takes no vertical space in the card. */
     private void applyRole() {
         boolean mentor = UserRole.PEER_MENTOR.equals(roleBox.getValue());
         studentFields.setVisible(!mentor);
@@ -140,11 +123,6 @@ public final class RegisterController {
         mentorFields.setManaged(mentor);
     }
 
-    /**
-     * Wipes the password fields after a successful registration. The account is created at
-     * this point, so keeping the plaintext on screen for the next person at the machine is
-     * the only thing it could still do.
-     */
     private void clearForm() {
         passwordField.clear();
         confirmPasswordField.clear();

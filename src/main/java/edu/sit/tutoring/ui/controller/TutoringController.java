@@ -6,6 +6,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import edu.sit.tutoring.model.Subject;
 import edu.sit.tutoring.model.TutoringRequest;
 import edu.sit.tutoring.model.User;
 import edu.sit.tutoring.model.enums.RequestStatus;
@@ -29,17 +30,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 
 /**
- * The tutoring screen (FR-15–FR-21): find a match, send a request, answer the ones you
- * received, and read the history.
- *
- * <p>Every table is filled from a service call and every button calls one. Nothing here
- * edits a row in place, which is why a refused action leaves the table exactly as it was and
- * the banner is the only thing that changes.
- *
- * <p>Buttons follow the state machine rather than the person's optimism: <em>Accept</em>,
- * <em>Reject</em> and <em>Cancel</em> are disabled unless the selected request is
- * {@code PENDING}. The service still refuses the same move, because a disabled button is a
- * hint, not a rule.
+ * Tutoring screen: find a match, send requests, answer requests.
  */
 public final class TutoringController {
 
@@ -86,7 +77,6 @@ public final class TutoringController {
     @FXML private TableColumn<RequestRow, String> historyStatusColumn;
     @FXML private TableColumn<RequestRow, String> historyDateColumn;
 
-    /** One request as a table sees it: who it is with, and what came of it. */
     private static final class RequestRow {
 
         private final TutoringRequest request;
@@ -122,7 +112,7 @@ public final class TutoringController {
         sidebar.bind(navigator, me.getRole(), SceneNavigator.TUTORING);
 
         List<String> codes = new ArrayList<>();
-        for (edu.sit.tutoring.model.Subject subject : profiles.listSubjects()) {
+        for (Subject subject : profiles.listSubjects()) {
             codes.add(subject.getCode());
         }
         matchSubjectBox.getItems().setAll(codes);
@@ -143,15 +133,12 @@ public final class TutoringController {
         receivedTable.setPlaceholder(placeholder("Nothing received yet."));
         historyTable.setPlaceholder(placeholder("No partnerships yet."));
 
-        // A button that cannot work is disabled before it is clicked, not after.
         receivedTable.getSelectionModel().selectedItemProperty().addListener(
                 (observable, previous, row) -> updateAnswerButtons(row));
         updateAnswerButtons(null);
 
         refreshLists(me);
     }
-
-    // ------------------------------------------------------------------ find matches (D13)
 
     @FXML
     private void onFindMatches() {
@@ -202,8 +189,6 @@ public final class TutoringController {
         }, () -> refreshLists(me), "Request sent to " + selected.fullName() + ".");
     }
 
-    // ------------------------------------------------------------------ sent
-
     @FXML
     private void onCancelRequest() {
         User me = navigator.getSession().requireUser();
@@ -215,8 +200,6 @@ public final class TutoringController {
         run(() -> requests.cancel(row.request().getId(), me),
                 () -> refreshLists(me), "Request cancelled.");
     }
-
-    // ------------------------------------------------------------------ received
 
     @FXML
     private void onAcceptRequest() {
@@ -244,8 +227,6 @@ public final class TutoringController {
         }, () -> refreshLists(me),
                 answer == RequestStatus.ACCEPTED ? "Request accepted." : "Request rejected.");
     }
-
-    // ------------------------------------------------------------------ wiring
 
     private void bindMatchColumns() {
         matchNameColumn.setCellValueFactory(cell -> text(cell.getValue().fullName()));
@@ -310,7 +291,7 @@ public final class TutoringController {
     private DayOfWeek selectedDay() {
         int index = matchDayBox.getSelectionModel().getSelectedIndex();
         if (index <= 0) {
-            return null;    // "Any day", and the empty selection, both mean no window
+            return null;
         }
         return DayOfWeek.values()[index - 1];
     }
@@ -320,10 +301,8 @@ public final class TutoringController {
             change.run();
             refresh.run();
             notification.showSuccess(successMessage);
-        } catch (IllegalArgumentException | IllegalStateException refused) {
-            notification.showError(refused.getMessage());
-        } catch (RuntimeException failure) {
-            notification.showError(failure.getMessage());
+        } catch (RuntimeException refusal) {
+            notification.showError(refusal.getMessage());
         }
     }
 

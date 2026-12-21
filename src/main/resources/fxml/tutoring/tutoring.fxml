@@ -50,8 +50,6 @@
                         <Button styleClass="button-secondary" text="Search"
                                 onAction="#onFindMatches"/>
                     </HBox>
-                    <Label styleClass="hint-label" wrapText="true"
-                           text="Pick any day to search by subject only. Times are HH:mm."/>
 
                     <TableView fx:id="matchTable" VBox.vgrow="ALWAYS">
                         <columns>
@@ -124,8 +122,6 @@
                         <Insets top="12.0"/>
                     </padding>
                     <Label styleClass="section-title" text="Study partnerships"/>
-                    <Label styleClass="hint-label" wrapText="true"
-                           text="Every request you are part of, with the answer it received."/>
                     <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
                         <columns>
                             <TableColumn fx:id="historyDirectionColumn" text="Direction" prefWidth="100.0"/>

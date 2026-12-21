@@ -9,6 +9,13 @@ import java.util.Objects;
 import java.util.Set;
 
 import edu.sit.tutoring.model.enums.UserRole;
+import edu.sit.tutoring.ui.controller.AdminDashboardController;
+import edu.sit.tutoring.ui.controller.DashboardController;
+import edu.sit.tutoring.ui.controller.LoginController;
+import edu.sit.tutoring.ui.controller.ProfileController;
+import edu.sit.tutoring.ui.controller.RegisterController;
+import edu.sit.tutoring.ui.controller.ReservationController;
+import edu.sit.tutoring.ui.controller.TutoringController;
 import edu.sit.tutoring.ui.theme.ThemeManager;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -16,25 +23,16 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 /**
- * The only place in the application that loads FXML (architecture rule 4) and the only place
- * that decides who may see which screen (FR-04).
- *
- * <p>Controllers ask for a screen by its route constant; they never build a loader, never see
- * a {@code Parent} and never set the stage title themselves. Keeping this in one class is what
- * makes the "no FXMLLoader outside here" rule checkable with a single grep — and, since Day 7,
- * what makes the role guard impossible to forget: every screen goes through
- * {@link #goTo(String, String)}, so there is no second door into the UI.
+ * Loads FXML files and opens screens.
+ * It also checks that the signed-in user may open the screen.
  */
 public final class SceneNavigator {
 
-    /** Routes. Kept here so no FXML path is written as a string literal anywhere else. */
     public static final String LOGIN = "/fxml/auth/login.fxml";
     public static final String REGISTER = "/fxml/auth/register.fxml";
     public static final String STUDENT_DASHBOARD = "/fxml/dashboard/student-dashboard.fxml";
-    /** Placeholders until the mentor shell (D17) and the admin tabs (D9) are built. */
     public static final String MENTOR_DASHBOARD = "/fxml/dashboard/mentor-dashboard.fxml";
     public static final String ADMIN_DASHBOARD = "/fxml/dashboard/admin-dashboard.fxml";
-    /** Reachable by every signed-in role: a student and a mentor both request and answer. */
     public static final String PROFILE = "/fxml/profile/profile.fxml";
     public static final String TUTORING = "/fxml/tutoring/tutoring.fxml";
     public static final String RESERVATIONS = "/fxml/reservation/reservation.fxml";
@@ -44,22 +42,13 @@ public final class SceneNavigator {
     private static final double WIDTH = 900;
     private static final double HEIGHT = 600;
 
-    /** Screens anyone may open, signed in or not. */
     private static final Set<String> PUBLIC_ROUTES = new HashSet<>();
+    private static final Map<String, UserRole> ROLE_ROUTES = new HashMap<>();
 
     static {
         PUBLIC_ROUTES.add(LOGIN);
         PUBLIC_ROUTES.add(REGISTER);
-    }
 
-    /**
-     * Route → the one role that owns it. A route in neither this map nor
-     * {@link #PUBLIC_ROUTES} needs a session but no particular role, which is where Profile
-     * sits until each role gets its own version.
-     */
-    private static final Map<String, UserRole> ROLE_ROUTES = new HashMap<>();
-
-    static {
         ROLE_ROUTES.put(STUDENT_DASHBOARD, UserRole.STUDENT);
         ROLE_ROUTES.put(MENTOR_DASHBOARD, UserRole.PEER_MENTOR);
         ROLE_ROUTES.put(ADMIN_DASHBOARD, UserRole.ADMINISTRATOR);
@@ -67,11 +56,9 @@ public final class SceneNavigator {
 
     private final Stage stage;
     private final SessionContext session;
-
-    /** Created once so that navigating swaps the root of one scene instead of stacking stages. */
     private Scene scene;
+    private String adminTab;
 
-    /** A navigator with its own, empty session; for code that has no application yet. */
     public SceneNavigator(Stage stage) {
         this(stage, new SessionContext());
     }
@@ -85,18 +72,6 @@ public final class SceneNavigator {
         return session;
     }
 
-    /**
-     * Loads {@code fxmlPath} and makes it the visible screen, if the session may see it.
-     *
-     * <p>Each call builds a fresh view on purpose: a cached root would keep the previous
-     * controller instance alive, so a login form revisited after a failed attempt would still
-     * hold the old text and error message.
-     *
-     * <p>The guard sits at this boundary rather than in the controllers, so a screen cannot be
-     * reached by forgetting a check. A protected route with nobody signed in returns to the
-     * login form (FR-04), because the person cannot act on that error; a route owned by
-     * another role throws, because that can only come from a mistake in the code.
-     */
     public void goTo(String fxmlPath, String title) {
         Objects.requireNonNull(fxmlPath, "fxmlPath");
 
@@ -113,19 +88,11 @@ public final class SceneNavigator {
         show(fxmlPath, title);
     }
 
-    /**
-     * Sends a signed-in account to the screen its role owns (FR-02).
-     *
-     * <p>The routing lives here, not in the login controller, for the same reason FXML
-     * loading does: one place decides what a role may see, so a new entry point cannot
-     * invent its own mapping.
-     */
     public void goToDashboard(UserRole role) {
         Objects.requireNonNull(role, "role");
         goTo(dashboardRoute(role), titleFor(role));
     }
 
-    /** The dashboard a role lands on; also what the sidebar marks as the active entry. */
     public static String dashboardRoute(UserRole role) {
         Objects.requireNonNull(role, "role");
         switch (role) {
@@ -140,23 +107,23 @@ public final class SceneNavigator {
         }
     }
 
-    /**
-     * Ends the session and returns to the login form (FR-04).
-     *
-     * <p>Clearing the session first is what makes logging out real: the guard reads
-     * {@link SessionContext}, so any later attempt to open a protected route lands on the
-     * login form even though the window was never closed.
-     */
+    public void openAdminTab(String tabLabel) {
+        adminTab = tabLabel;
+        goTo(ADMIN_DASHBOARD, "Administrator dashboard");
+    }
+
+    public String takeAdminTab() {
+        String tab = adminTab;
+        adminTab = null;
+        return tab;
+    }
+
     public void logout() {
+        adminTab = null;
         session.signOut();
         show(LOGIN, APP_TITLE);
     }
 
-    /**
-     * Whether a route exists on the classpath today. The sidebar asks before offering a link,
-     * so a screen scheduled for a later day is disabled instead of throwing
-     * "FXML not found" when someone clicks it.
-     */
     public boolean canNavigate(String fxmlPath) {
         return fxmlPath != null && SceneNavigator.class.getResource(fxmlPath) != null;
     }
@@ -181,19 +148,11 @@ public final class SceneNavigator {
     private Parent load(String fxmlPath) {
         URL resource = SceneNavigator.class.getResource(fxmlPath);
         if (resource == null) {
-            // Same reasoning as MainApp on Day 1: a missing FXML is a broken build and a
-            // blank window tells nobody why, so it fails loudly and by name.
             throw new IllegalStateException("FXML not found on the classpath: " + fxmlPath);
         }
 
         FXMLLoader loader = new FXMLLoader(resource);
-        final SceneNavigator navigator = this;
-        loader.setControllerFactory(new javafx.util.Callback<Class<?>, Object>() {
-            @Override
-            public Object call(Class<?> type) {
-                return navigator.createController(type);
-            }
-        });
+        loader.setControllerFactory(type -> createController(type));
         try {
             return loader.load();
         } catch (IOException cause) {
@@ -201,23 +160,29 @@ public final class SceneNavigator {
         }
     }
 
-    /**
-     * Controllers that need to navigate declare a {@code SceneNavigator} constructor
-     * parameter; the rest keep the default constructor. This is why no controller needs a
-     * static reference to the stage or a global singleton.
-     */
     private Object createController(Class<?> type) {
-        try {
-            return type.getConstructor(SceneNavigator.class).newInstance(this);
-        } catch (NoSuchMethodException noInjectionConstructor) {
-            try {
-                return type.getConstructor().newInstance();
-            } catch (ReflectiveOperationException cause) {
-                throw new IllegalStateException("No usable constructor on " + type.getName(), cause);
-            }
-        } catch (ReflectiveOperationException cause) {
-            throw new IllegalStateException("Cannot create controller " + type.getName(), cause);
+        if (type == LoginController.class) {
+            return new LoginController(this);
         }
+        if (type == RegisterController.class) {
+            return new RegisterController(this);
+        }
+        if (type == DashboardController.class) {
+            return new DashboardController(this);
+        }
+        if (type == AdminDashboardController.class) {
+            return new AdminDashboardController(this);
+        }
+        if (type == ProfileController.class) {
+            return new ProfileController(this);
+        }
+        if (type == TutoringController.class) {
+            return new TutoringController(this);
+        }
+        if (type == ReservationController.class) {
+            return new ReservationController(this);
+        }
+        throw new IllegalStateException("Unknown controller: " + type.getName());
     }
 
     private static String titleFor(UserRole role) {
@@ -233,7 +198,6 @@ public final class SceneNavigator {
         }
     }
 
-    /** {@code null} when the sidebar label is the better title; only shared screens need one. */
     public static String titleForRoute(String fxmlPath) {
         if (TUTORING.equals(fxmlPath)) {
             return "Tutoring";
