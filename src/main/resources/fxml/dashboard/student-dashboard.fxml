@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Student dashboard shell. Summary cards, my subjects and shortcuts arrive on Day 17;
-     Day 7 gives the screen its role-filtered sidebar and its banner slot. No colour
-     literals and no logo image. -->
 
 <?import edu.sit.tutoring.ui.component.NotificationComponent?>
 <?import edu.sit.tutoring.ui.component.Sidebar?>

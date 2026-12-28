@@ -35,7 +35,6 @@ import edu.sit.tutoring.model.enums.UserRole;
 import edu.sit.tutoring.util.CsvUtil;
 import edu.sit.tutoring.util.DataAccessException;
 
-/** Reads and writes all six CSV files in the data folder. */
 public final class DataManager {
 // ID Constants
     public static final String ID_USER = "U";

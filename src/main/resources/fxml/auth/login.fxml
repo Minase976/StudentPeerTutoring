@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Login screen. Wordmark is text, not an image (no approved logo yet, P-03 pending).
-     No colour literal may appear in this file; every style comes from css/main.css. -->
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
@@ -40,6 +38,6 @@
         </Button>
 
         <Label styleClass="hint-label" wrapText="true"
-               text="Demo administrator login: chen / Password123!"/>
+               text="Demo administrator login: Minas / Password123!"/>
     </VBox>
 </StackPane>

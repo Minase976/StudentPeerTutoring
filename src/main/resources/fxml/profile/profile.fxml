@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Profile screen (FR-05–FR-09). The identity block is labels, never inputs: username and
-     role are what the store joins on. The contact form is the only editable part of the
-     account; the role panel below it carries the subject pickers and, for a mentor, the
-     availability editor. No colour literals and no logo image. -->
 
 <?import edu.sit.tutoring.ui.component.AvailabilityEditor?>
 <?import edu.sit.tutoring.ui.component.NotificationComponent?>

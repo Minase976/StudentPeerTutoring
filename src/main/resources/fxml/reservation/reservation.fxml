@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Reservation screen (FR-23–FR-25): find a space for a date and window, then book it
-     against one of your accepted requests. Two tabs; the admin's oversight table lives on
-     the admin dashboard (D16). No colour literals and no logo image. -->
+
 
 <?import edu.sit.tutoring.ui.component.NotificationComponent?>
 <?import edu.sit.tutoring.ui.component.Sidebar?>

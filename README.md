@@ -46,11 +46,19 @@ src/main/java/edu/sit/tutoring/
 └── ui/                    navigation, controllers, components, theme
 src/main/resources/
 ├── fxml/                  screens by feature area
-├── css/                   colour tokens and styles
-├── images/                icons and illustrations
-└── fonts/                 bundled Poppins font
+└── css/                   colour tokens and styles
 data/                      runtime CSV files, created on first run
 ```
+
+## Group package ownership
+
+| Member | Package or project area | Responsibility |
+| --- | --- | --- |
+| Ofijan | `edu.sit.tutoring.data` | Application data, data paths, seed data and persistence manager |
+| Sifen | `edu.sit.tutoring.ui` | JavaFX navigation, controllers, reusable components and theme |
+| Samuel | `edu.sit.tutoring.util` | Shared validation, password, parsing and utility classes |
+| Yossef | `src/main/resources` (FXML and CSS) | UI layouts and stylesheet resources |
+| Minase | `edu.sit.tutoring.model`, `edu.sit.tutoring.service`, and application entry points | Domain models, business services, `Launcher.java` and `MainApp.java` |
 
 ## Testing
 

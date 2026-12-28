@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Administrator dashboard (FR-10–FR-13). Three tabs now: spaces, users, subjects. The
-     space windows get their own tab on Day 10 and all reservations on Day 16. Tables are
-     read-only; every change goes through AdminService or StudySpaceService. No colour
-     literals and no logo image. -->
 
 <?import edu.sit.tutoring.ui.component.NotificationComponent?>
 <?import edu.sit.tutoring.ui.component.Sidebar?>
